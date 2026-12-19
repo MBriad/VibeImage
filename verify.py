@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         page.click('#clear')
         page.fill('#query','b')
         assert page.locator('article').count()==1
-        with page.expect_download() as download: page.click('article button')
+        with page.expect_download() as download: page.get_by_role('button',name='下载单张复用任务').click()
         replay_job=json.loads(download.value.path().read_text('utf8'))
         assert replay_job['prompt']=='b' and replay_job['ratio']=='3:4'
     browser.close()
