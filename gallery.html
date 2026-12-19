@@ -37,7 +37,7 @@ function highlight(node,a,b){
 }
 function render(){
  const q=$('#query').value.trim().toLowerCase();
- const shown=comparing?selected:rows.filter(r=>(!onlyStars||stars.has(identity(r)))&&[r.prompt,r.seed,r.run].join(' ').toLowerCase().includes(q));
+ const shown=comparing?selected:rows.filter(r=>(!onlyStars||stars.has(identity(r)))&&[r.prompt,r.seed,r.run,r.model||"anima"].join(' ').toLowerCase().includes(q));
  $('#status').textContent=`${shown.length} / ${rows.length} 张 · ${new Set(shown.map(r=>r.prompt)).size} 组提示词 · 跳过 ${skipped} 条不完整记录`;
  main.classList.toggle('pair',comparing);
  $('#query').disabled=$('#stars').disabled=comparing;
@@ -52,12 +52,12 @@ function render(){
  for(const r of shown){
   const card=$('template').content.firstElementChild.cloneNode(true),get=s=>card.querySelector(s);
   get('img').src=r.src;get('img').onclick=e=>e.target.classList.toggle('big');
-  get('small').textContent=r.run+' / '+r.image;
+  get('small').textContent=(r.model||'anima')+' · '+r.run+' / '+r.image;
   get('p').textContent=r.prompt;
   get('summary').textContent=`Seed ${r.seed} · ${r.width} × ${r.height} · ${r.steps} 步`;
   get('div').textContent=[r.weights?.diffusion_models,r.revision,r.comfyui,r.gpu,r.sampler,r.scheduler,'CFG '+r.cfg].join(' · ');
   const ratio={'768x1024':'3:4','1024x1024':'1:1','1280x720':'16:9'}[`${r.width}x${r.height}`];
-  if(!ratio||!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>2**53-5||!Number.isInteger(r.steps)||r.steps<8||r.steps>12||r.prompt.length>3000){get('button').replaceWith('仅供查看');}
+  if(r.model && r.model!=='anima'){get('button').replaceWith('使用 Models Notebook · '+r.model)}else if(!ratio||!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>2**53-5||!Number.isInteger(r.steps)||r.steps<8||r.steps>12||r.prompt.length>3000){get('button').replaceWith('仅供查看');}
   else get('button').onclick=()=>{
    const job={format:'anilab.t2i.v1',prompt:r.prompt,ratio,replay:{seed:r.seed,steps:r.steps}};
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(job,null,2)],{type:'application/json'}));a.download=`AniLab-${r.run}-${r.seed}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);

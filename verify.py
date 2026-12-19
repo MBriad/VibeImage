@@ -106,6 +106,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.evaluate("document.querySelector('#enqueue').click()")
     page.wait_for_function('window.written !== undefined')
     queued=page.evaluate('window.written')
+    multi={}
+    for key in ['moss','krea2']:
+        page.select_option('#runner',key)
+        page.evaluate("async()=>{await document.querySelector('#enqueue').onclick()}")
+        multi[key]=json.loads(page.evaluate('window.written'))
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     with tempfile.TemporaryDirectory() as tmp:
@@ -190,3 +195,22 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     exec('def gallery'+src[4].split('def gallery')[1].split("if action==")[0],gallery_ctx)
     gallery_ctx['gallery'](remote);assert len(images)==4
     print('PASS offline/disabled ZIP, transient retry, partial write, partial generation, gallery skips corrupt preview')
+
+models_book=nbformat.read('AniLab-Models.ipynb',4)
+nbformat.validate(models_book)
+cells=[c.source for c in models_book.cells if c.cell_type=='code']
+for cell in cells: compile(cell,'models','exec')
+model_ctx={}
+exec(cells[0].split('from google.colab')[0],model_ctx)
+with tempfile.TemporaryDirectory() as tmp:
+    q=Path(tmp)
+    for key,data in multi.items():
+        (q/(key+'-1.json')).write_text(json.dumps(data))
+        try:ctx['validate'](data)
+        except ValueError:pass
+        else:raise AssertionError('wrong model accepted')
+    for key,steps in [('moss',50),('krea2',8)]:
+        task,(file,raw)=model_ctx['pick'](q,key)
+        assert task['model']==key and task['steps']==steps and task['prompt']=='queue check'
+        assert file.name==key+'-1.json'
+    print('PASS model selection, mixed queues and notebook syntax')
