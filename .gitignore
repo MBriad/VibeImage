@@ -16,3 +16,6 @@ secrets*.json
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+
+# Private artwork and self-contained personal sessions
+/output/personal/

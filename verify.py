@@ -22,6 +22,25 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     task=export('#task');assert file.name in page.locator('#cloud').inner_text()
     page.locator('#tabs button').nth(1).click();assert page.locator('#task').is_hidden();old=export('#save');assert '改图' in old['mode']
     page.set_viewport_size(dict(width=390,height=850));page.locator('#tabs button').first.click();assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    page.goto(Path('light.html').resolve().as_uri())
+    page.wait_for_function('ready')
+    page.set_viewport_size(dict(width=390,height=844));assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    page.set_viewport_size(dict(width=1250,height=880))
+    def take(sel,target):
+        with page.expect_download() as dl:page.click(sel)
+        dl.value.save_as(target)
+    initial=work/'start.png';Image.new('RGB',(360,480),(45,85,139)).save(initial)
+    page.set_input_files('#image',initial);page.wait_for_function('ready && canvas.width===360')
+    page.click('#preset');page.click('#layers button:nth-child(1)');page.click('#frame',position={'x':125,'y':150})
+    page.click('#before');take('#export',work/'applied.png');take('#save',work/'settings.json')
+    def pixels(name):
+        with Image.open(work/name) as im:return im.convert('RGB').tobytes()
+    edited=pixels('applied.png');assert edited!=pixels('start.png') and edited[:3]==pixels('start.png')[:3]
+    page.click('#reset');take('#export',work/'zero.png');assert pixels('zero.png')==pixels('start.png')
+    page.set_input_files('#restore',work/'settings.json');page.wait_for_function('document.querySelector("#status").textContent.includes("已恢复")');take('#export',work/'round.png');assert pixels('round.png')==edited
+    page.set_input_files('#image',work/'applied.png');page.wait_for_function('ready && filename==="applied.png"');page.set_input_files('#restore',work/'settings.json');page.wait_for_function('document.querySelector("#status").textContent.includes("不匹配")')
+    take('#export',work/'guard.png');assert pixels('guard.png')==edited
+    print('PASS light: split-independent export, unchanged corner, original reset, exact parameter replay, wrong source blocked')
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
