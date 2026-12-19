@@ -100,8 +100,29 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         with page.expect_download() as download: page.get_by_role('button',name='下载单张复用任务').click()
         replay_job=json.loads(download.value.path().read_text('utf8'))
         assert replay_job['prompt']=='b' and replay_job['ratio']=='3:4'
+    page.goto(Path('index.html').resolve().as_uri())
+    page.evaluate("() => {window.showDirectoryPicker=async()=>({name:'Queue',getFileHandle:async name=>({createWritable:async()=>({write:async d=>window.written=d,close:async()=>{}}),getFile:async()=>new Blob([window.written])})})}")
+    page.fill('#prompt','queue check')
+    page.evaluate("document.querySelector('#enqueue').click()")
+    page.wait_for_function('window.written !== undefined')
+    queued=page.evaluate('window.written')
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
+    with tempfile.TemporaryDirectory() as tmp:
+        queue=Path(tmp)
+        (queue/'job-0.json').write_text('{')
+        for n in (1,2): (queue/f'job-{n}.json').write_text(queued,'utf8')
+        item,t=ctx['next_job'](queue)
+        assert ctx['validate'](t)[0]=='queue check' and ctx['experiment_settings'](t,None)==(142857,10,1)
+        assert ctx['process_queue'](item,queue,lambda:42)==42
+        try: ctx['process_queue'](item,queue,lambda:1/0)
+        except RuntimeError: pass
+        else: raise AssertionError('duplicate')
+        item,t=ctx['next_job'](queue)
+        try: ctx['process_queue'](item,queue,lambda:1/0)
+        except ZeroDivisionError: pass
+        assert (queue/'job-1.done').exists() and (queue/'job-2.running').exists() and item[0].read_text('utf8')==queued
+        print('PASS queue')
     exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
     info=dict(sha='fixture',siblings=[dict(rfilename='split_files/'+k+'/'+n+'.safetensors') for k,n in [('diffusion_models','anima-turbo-v1.2b'),('text_encoders','qwen_3_06b_base'),('vae','qwen_image_vae')]])
     ctx['REV'],ctx['WEIGHTS']=ctx['resolve_weights'](info)
