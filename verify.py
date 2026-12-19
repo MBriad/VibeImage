@@ -86,6 +86,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         page.set_input_files('#folder',root)
         page.wait_for_selector('article:nth-child(2)')
         assert '跳过 1' in page.inner_text('#status')
+        page.locator('.star').first.click()
+        page.click('#stars')
+        assert page.locator('article').count()==1
+        page.click('#stars')
+        page.locator('.pick').first.click()
+        page.locator('.pick').nth(1).click()
+        page.click('#compare')
+        assert page.locator('mark').all_text_contents()==['b','a']
+        page.click('#clear')
         page.fill('#query','b')
         assert page.locator('article').count()==1
         with page.expect_download() as download: page.click('article button')
