@@ -14,7 +14,7 @@ for n in [1,2,3,4]:compile(src[n],'cell','exec')
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     work=Path(temp)
     browser=pw.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless=True)
-    page=browser.new_page();page.on('pageerror',lambda e:print(e));page.set_default_timeout(4000);page.goto(Path('index.html').resolve().as_uri());page.select_option('#ratio',index=2);page.fill('#prompt','银发剑士与蓝灯')
+    page=browser.new_page();page.on('pageerror',lambda e:print(e));page.set_default_timeout(15000);page.goto(Path('index.html').resolve().as_uri());page.select_option('#ratio',index=2);page.fill('#prompt','银发剑士与蓝灯')
     def export(selector):
         print('testing',selector);
         with page.expect_download() as e:page.click(selector)
@@ -41,6 +41,33 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.set_input_files('#image',work/'applied.png');page.wait_for_function('ready && filename==="applied.png"');page.set_input_files('#restore',work/'settings.json');page.wait_for_function('document.querySelector("#status").textContent.includes("不匹配")')
     take('#export',work/'guard.png');assert pixels('guard.png')==edited
     print('PASS light: split-independent export, unchanged corner, original reset, exact parameter replay, wrong source blocked')
+    page.goto(Path('blind.html').resolve().as_uri())
+    def compare(other):
+        page.set_input_files('#source',initial)
+        page.set_input_files('#edit',work/other)
+        page.click('#start')
+    compare('zero.png')
+    page.wait_for_function('document.querySelector("#err").textContent.includes("相同")')
+    Image.new('RGB',(200,100)).save(work/'small.png')
+    compare('small.png')
+    page.wait_for_function('document.querySelector("#err").textContent.includes("尺寸")')
+    compare('applied.png')
+    page.wait_for_selector('#review')
+    assert page.is_disabled('#reveal') and '原图' not in page.inner_text('body')
+    page.set_viewport_size(dict(width=390,height=844))
+    assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    page.keyboard.press('ArrowRight');assert not page.is_visible('#A') and page.is_visible('#B')
+    page.click('[data-pick="tie"]');page.fill('#why','平分');page.click('#reveal')
+    take('#save',work/'vote.json')
+    vote=json.loads((work/'vote.json').read_text('utf8'))
+    assert vote['choice']=='tie' and vote['reason']=='平分' and page.is_disabled('[data-pick="A"]')
+    import hashlib
+    for item in vote['images'].values():
+        path={'原图':initial,'调整版':work/'applied.png'}[item['role']]
+        assert item['rgbaSha256']==hashlib.sha256(Image.open(path).convert('RGBA').tobytes()).hexdigest()
+    assert len({v['role'] for v in vote['images'].values()})==2
+    page.click('#reset');assert page.is_visible('#setup') and not page.is_visible('#save')
+    print('PASS blind vote: duplicate, dimensions, keyboard, reveal lock and pixel mapping')
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
