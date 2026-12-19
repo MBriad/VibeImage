@@ -68,6 +68,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert len({v['role'] for v in vote['images'].values()})==2
     page.click('#reset');assert page.is_visible('#setup') and not page.is_visible('#save')
     print('PASS blind vote: duplicate, dimensions, keyboard, reveal lock and pixel mapping')
+    page.goto(Path('lab.html').resolve().as_uri())
+    assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    page.select_option('#term','1');page.select_option('#n','4')
+    baseline,variant=export('#control'),export('#variant')
+    assert variant['prompt']==baseline['prompt']+' '+page.inner_text('blockquote')
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
@@ -82,6 +87,11 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         try:ctx['validate'](bad)
         except ValueError:pass
         else:raise AssertionError('invalid task accepted')
+    for pair in (baseline,variant):
+        assert ctx['validate'](pair)==(pair['prompt'],'3:4')
+        assert ctx['experiment_settings'](pair,(12,8,2))==(142857,10,4)
+    assert ctx['experiment_settings'](task,(12,8,2))==(12,8,2)
+    print('PASS matching experiment settings and unchanged legacy defaults')
     def fixture(g):
         p=work/'fixture.png';Image.new('RGB',(1024,1024),(g['7']['inputs']['seed']%255,60,80)).save(p);return p
     job=dict(ctx['job'],prompt=task['prompt'],width=1024,height=1024)
