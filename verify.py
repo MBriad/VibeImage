@@ -1,0 +1,87 @@
+# /// script
+# dependencies = ["pillow", "playwright", "nbformat"]
+# ///
+from pathlib import Path
+import tempfile, json, nbformat
+nbformat.validate(nbformat.read('AniLab-Anima.ipynb',4))
+from playwright.sync_api import sync_playwright
+from PIL import Image
+file=Path('AniLab-Anima.ipynb')
+book=json.loads(file.read_text('utf8'))
+assert len(book['cells'])==6
+src=[''.join(c['source']) for c in book['cells']]
+for n in [1,2,3,4]:compile(src[n],'cell','exec')
+with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
+    work=Path(temp)
+    browser=pw.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless=True)
+    page=browser.new_page();page.on('pageerror',lambda e:print(e));page.set_default_timeout(4000);page.goto(Path('index.html').resolve().as_uri());page.select_option('#ratio',index=2);page.fill('#prompt','银发剑士与蓝灯')
+    def export(selector):
+        print('testing',selector);
+        with page.expect_download() as e:page.click(selector)
+        return json.loads(e.value.path().read_text('utf8'))
+    task=export('#task');assert file.name in page.locator('#cloud').inner_text()
+    page.locator('#tabs button').nth(1).click();assert page.locator('#task').is_hidden();old=export('#save');assert '改图' in old['mode']
+    page.set_viewport_size(dict(width=390,height=850));page.locator('#tabs button').first.click();assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    browser.close()
+    ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
+    exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
+    info=dict(sha='fixture',siblings=[dict(rfilename='split_files/'+k+'/'+n+'.safetensors') for k,n in [('diffusion_models','anima-turbo-v1.2b'),('text_encoders','qwen_3_06b_base'),('vae','qwen_image_vae')]])
+    ctx['REV'],ctx['WEIGHTS']=ctx['resolve_weights'](info)
+    info['siblings'].pop()
+    try:ctx['resolve_weights'](info)
+    except ValueError:pass
+    else:raise AssertionError('missing VAE')
+    assert ctx['validate'](task)==('银发剑士与蓝灯','1:1')
+    for bad in (old,dict(task,prompt=' '),dict(task,ratio='8:9')):
+        try:ctx['validate'](bad)
+        except ValueError:pass
+        else:raise AssertionError('invalid task accepted')
+    def fixture(g):
+        p=work/'fixture.png';Image.new('RGB',(1024,1024),(g['7']['inputs']['seed']%255,60,80)).save(p);return p
+    job=dict(ctx['job'],prompt=task['prompt'],width=1024,height=1024)
+    ctx['render_batch'](job,work/'images',fixture,'fixture')
+    records=sorted((work/'images').glob('*.json'));assert len(records)==4
+    for k,r in enumerate(records):
+        meta=json.loads(r.read_text('utf8'));assert meta['workflow']['4']['inputs']['text']==task['prompt'] and meta['seed']==142857+k==meta['workflow']['7']['inputs']['seed'];assert Image.open(r.with_suffix('.png')).getpixel((0,0))[0]==meta['seed']%255
+    assert Image.open(work/'images/preview.jpg').size==(688,728)
+    print('PASS desktop/mobile, notebook filename, form import, 3 rejected inputs, 4 fixture pairs, contact sheet')
+    from zipfile import ZipFile
+    from unittest.mock import patch
+    mount=work/'mounted';(mount/'MyDrive').mkdir(parents=True)
+    def connect(): return ctx['connect_drive'](lambda _:None,mount)
+    remote=connect()
+    archives=[]
+    def run_case(label,connect_fn=connect,render=fixture,enabled=True):
+        ctx['run_saved'](job,work/label,render,'fixture',enabled,connect_fn,archives.append)
+    def check_download(label,expected=9):
+        with ZipFile(archives.pop()) as z:
+            assert len(z.namelist())==expected and z.testzip() is None
+            for entry in z.namelist(): assert z.read(entry)==(work/label/entry).read_bytes()
+    def offline(): raise ValueError('mount denied')
+    run_case('offline',offline);check_download('offline')
+    run_case('disabled',offline,enabled=False);check_download('disabled')
+    original=Path.write_bytes
+    faults=[]
+    def fault(p,data):
+        if '.json.' in p.name and p.suffix=='.part':
+            faults.append(p)
+            if len(faults)==1 or 'quota' in p.parts:raise OSError('simulated quota')
+        return original(p,data)
+    with patch.object(Path,'write_bytes',fault):
+        run_case('transient');assert not archives and len(faults)==5
+        for file in (work/'transient').iterdir():assert file.read_bytes()==(remote/'transient'/file.name).read_bytes()
+        run_case('quota');assert len(faults)==7;check_download('quota')
+    def stop(g):
+        if g['7']['inputs']['seed']>job['seed']:raise RuntimeError('interrupted')
+        return fixture(g)
+    try:run_case('partial',render=stop)
+    except RuntimeError as e:assert str(e)=='interrupted'
+    else:raise AssertionError('inference error masked')
+    check_download('partial',2)
+    from shutil import copytree
+    for k in range(5):copytree(remote/'transient',remote/f'z{k}')
+    (remote/'z4/preview.jpg').write_bytes(b'not a jpg')
+    images=[];gallery_ctx={'Path':Path,'Image':Image,'display':images.append}
+    exec('def gallery'+src[4].split('def gallery')[1].split("if action==")[0],gallery_ctx)
+    gallery_ctx['gallery'](remote);assert len(images)==4
+    print('PASS offline/disabled ZIP, transient retry, partial write, partial generation, gallery skips corrupt preview')

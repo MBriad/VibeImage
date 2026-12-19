@@ -1,0 +1,18 @@
+# Local research notes, outputs, runtime files and credentials
+/EXPERIENCE.md
+.env
+.env.*
+!.env.example
+*.pem
+credentials*.json
+secrets*.json
+*.safetensors
+*.ckpt
+*.zip
+*.bundle
+/models/
+/generations/
+/runs/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
