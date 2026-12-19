@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AniLab / 出图记录</title>
+<style>
+*{box-sizing:border-box}body{margin:4vw auto;width:min(1120px,92%);background:#f7f5ef;color:#242d32;font:15px/1.65 system-ui,sans-serif}header,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}small{color:#49655e;letter-spacing:.08em}h1{margin:.1em 0;font-size:30px}button,label{background:#174e49;color:white;border:0;border-radius:8px;cursor:pointer;padding:11px 18px;font:inherit}input{padding:12px;border:1px solid #ccd4ce;border-radius:8px;width:min(350px,100%)}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px;margin-top:20px}article{background:white;padding:16px;border-radius:14px;overflow-wrap:anywhere}img{width:100%;height:clamp(290px,46vh,600px);object-fit:contain;background:#152734;border-radius:8px;cursor:zoom-in}img.big{height:auto;cursor:zoom-out}p{white-space:pre-wrap}summary{cursor:pointer}details{margin:12px 0}mark{background:#ffe4ac}#status{color:#34625b}
+</style>
+<header><div><small>ANILAB　/　ARCHIVE</small><h1>出图记录</h1></div><label>读取 Generations 文件夹<input id="folder" type="file" webkitdirectory multiple hidden></label></header>
+<p>选择 Drive → AniLab → Generations。只在本页读取，新增图片后重新选择文件夹。点击图片放大。</p>
+<nav><input id="query" type="search" placeholder="搜索提示词、种子或批次" aria-label="搜索记录"><span id="status"></span></nav><main></main>
+<template><article><img alt="生成结果" loading="lazy"><small></small><p></p><details><summary></summary><div></div></details><button>下载单张复用任务</button></article></template>
+<footer><p>复用：在新版 AniLab Notebook 第 1 步选择 upload，上传任务 JSON。复用提示词、比例、种子和步数；使用当前模型，不保证像素一致。</p></footer>
+<script>
+const $=s=>document.querySelector(s), main=$('main');
+let rows=/*snapshot*/[], skipped=0;
+function render(){
+ const q=$('#query').value.trim().toLowerCase();
+ const shown=rows.filter(r=>[r.prompt,r.seed,r.run].join(' ').toLowerCase().includes(q));
+ $('#status').textContent=`${shown.length} / ${rows.length} 张 · ${new Set(shown.map(r=>r.prompt)).size} 组提示词 · 跳过 ${skipped} 条不完整记录`;
+ main.replaceChildren();
+ for(const r of shown){
+  const card=$('template').content.firstElementChild.cloneNode(true),get=s=>card.querySelector(s);
+  get('img').src=r.src;get('img').onclick=e=>e.target.classList.toggle('big');
+  get('small').textContent=r.run+' / '+r.image;
+  get('p').textContent=r.prompt;
+  get('summary').textContent=`Seed ${r.seed} · ${r.width} × ${r.height} · ${r.steps} 步`;
+  get('div').textContent=[r.weights?.diffusion_models,r.revision,r.comfyui,r.gpu,r.sampler,r.scheduler,'CFG '+r.cfg].join(' · ');
+  const ratio={'768x1024':'3:4','1024x1024':'1:1','1280x720':'16:9'}[`${r.width}x${r.height}`];
+  if(!ratio||!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>2**53-5||!Number.isInteger(r.steps)||r.steps<8||r.steps>12||r.prompt.length>3000){get('button').replaceWith('仅供查看');}
+  else get('button').onclick=()=>{
+   const job={format:'anilab.t2i.v1',prompt:r.prompt,ratio,replay:{seed:r.seed,steps:r.steps}};
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(job,null,2)],{type:'application/json'}));a.download=`AniLab-${r.run}-${r.seed}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+  main.append(card);
+ }
+}
+$('#query').oninput=render;
+$('#folder').onchange=async e=>{
+ const files=new Map(Array.from(e.target.files,f=>[f.webkitRelativePath,f]));
+ e.target.value='';e.target.disabled=true;
+ for(const r of rows)if(r.src.startsWith('blob:'))URL.revokeObjectURL(r.src);
+ rows=[];skipped=0;
+ const bases=new Set([...files.keys()].filter(k=>/\/[^/]+-seed-\d+\.(json|png)$/.test(k)).map(k=>k.slice(0,k.lastIndexOf('.'))));
+ for(const base of [...bases].sort().reverse())try{
+  const data=JSON.parse(await files.get(base+'.json').text()),png=files.get(base+'.png');
+  if(!png||data.image!==png.name||typeof data.prompt!=='string'||!data.prompt.trim())throw Error();
+  const bitmap=await createImageBitmap(png);bitmap.close();
+  rows.push({...data,run:base.split('/').at(-2),src:URL.createObjectURL(png)});
+ }catch{skipped++}
+ e.target.disabled=false;$('#query').value='';render();
+};render();
+</script></html>

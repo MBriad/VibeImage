@@ -73,6 +73,24 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.select_option('#term','1');page.select_option('#n','4')
     baseline,variant=export('#control'),export('#variant')
     assert variant['prompt']==baseline['prompt']+' '+page.inner_text('blockquote')
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)/'Generations'
+        for run in ('a','b','c'):
+            folder=root/run;folder.mkdir(parents=True)
+            png=folder/'01-seed-555.png'
+            Image.new('RGB',(3,4)).save(png)
+            if run!='c':
+                png.with_suffix('.json').write_text(json.dumps(dict(prompt=run,image=png.name,seed=555,steps=9,width=768,height=1024)))
+        page.goto(Path('gallery.html').resolve().as_uri())
+        page.set_input_files('#folder',root)
+        page.wait_for_selector('article:nth-child(2)')
+        assert '跳过 1' in page.inner_text('#status')
+        page.fill('#query','b')
+        assert page.locator('article').count()==1
+        with page.expect_download() as download: page.click('article button')
+        replay_job=json.loads(download.value.path().read_text('utf8'))
+        assert replay_job['prompt']=='b' and replay_job['ratio']=='3:4'
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     exec('def resolve_weights'+src[2].split('def resolve_weights')[1].split('def prepare')[0],ctx)
@@ -90,6 +108,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     for pair in (baseline,variant):
         assert ctx['validate'](pair)==(pair['prompt'],'3:4')
         assert ctx['experiment_settings'](pair,(12,8,2))==(142857,10,4)
+    assert ctx['experiment_settings'](replay_job,(12,8,2))==(555,9,1)
     assert ctx['experiment_settings'](task,(12,8,2))==(12,8,2)
     print('PASS matching experiment settings and unchanged legacy defaults')
     def fixture(g):
