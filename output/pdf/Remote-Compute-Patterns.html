@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>远程算力两种做法 · 交互式直连 vs 异步任务队列</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6e5df;color:#262722;font:15.5px/1.68 "Segoe UI","Microsoft YaHei",sans-serif;--paper:#faf9f5;--line:#d5d3c9;--green:#276552;--rust:#a15236;--serif:Georgia,STZhongsong,"Songti SC","Noto Serif CJK SC",SimSun,serif}
+main{width:min(950px,100% - 36px);margin:auto}
+.leaf{margin:19px auto;padding:42px clamp(24px,5vw,58px) 24px;background:var(--paper)}
+.chapterline{display:flex;align-items:baseline;gap:20px}
+.chapterline>span{font:34px Georgia,serif;color:var(--rust)}
+h2,h3{margin:0;font:400 clamp(28px,3vw,36px)/1.28 var(--serif);color:#23241e}
+.chapterline small{margin-left:auto;font:bold 12px "Segoe UI",sans-serif;letter-spacing:.12em;color:#575d54}
+.chapter p{margin:10px 0 18px;color:#5b5e57;font-size:15px}
+.entry{display:grid;grid-template-columns:28.5% minmax(0,1fr);gap:3.6%;align-items:center;padding:22px 0;border-top:1px solid var(--line)}
+.art{width:100%;min-width:0}
+.plate{display:block;width:100%;height:auto;aspect-ratio:1/1}
+.plate text{font-family:Consolas,"Microsoft YaHei",sans-serif;letter-spacing:.01em}
+.copy{min-width:0;overflow-wrap:anywhere}
+.rub{color:var(--green);font:700 12.5px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em}
+.rub em{font:600 13.5px Consolas,monospace;color:#5a5d55}
+.rub i{color:#8b8e82;padding:0 11px;font-style:normal}
+h3{margin:5px 0 8px;font-size:clamp(20px,2vw,25px);line-height:1.38}
+.entry p{margin:0 0 9px}
+.hint{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;color:#64665d;margin-top:5px;font-size:14.5px;line-height:1.56}
+.hint b{font:600 12px/1.9 "Microsoft YaHei",sans-serif;letter-spacing:.05em}
+.attempt{color:var(--green)}
+.attempt span{font:15.5px/1.55 Georgia,STKaiti,KaiTi,serif}
+.entry:nth-of-type(even) .rub,.entry:nth-of-type(even) .attempt{color:var(--rust)}
+code{font:0.95em Consolas,monospace;color:#12594b}
+.wide{padding:18px 0 10px;border-top:1px solid var(--line)}
+.wide h4{margin:0 0 10px;font:400 19px/1.35 var(--serif);color:#23241e}
+table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.55}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700;color:#3d4039;border-top:1px solid #b8b6ab;border-bottom:1px solid #b8b6ab;background:#f2f0e8}
+.note{margin:14px 0 6px;padding:10px 14px;border-left:3px solid var(--rust);background:#f4f2eb;font-size:13.5px;line-height:1.6;color:#3f413a}
+.folio{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font:600 11.5px Georgia,serif;letter-spacing:.12em;color:#595e52;text-align:right}
+@media(max-width:760px){main{width:100%}.leaf{padding:22px 16px;margin-top:0}.chapterline{gap:10px;flex-wrap:wrap}.chapterline>span,h2{font-size:24px}.entry{display:flow-root;padding:16px 0}.art{float:left;width:40%;max-width:170px;margin:0 12px 10px 0}.entry p,.hint{clear:both}table{display:block;overflow-x:auto}}
+@media print{
+  @page{size:A4;margin:13mm 14mm}
+  body{background:white;font-size:9.8pt;line-height:1.56}
+  main{width:100%}
+  .leaf{margin:0;padding:0;background:white;break-before:page}
+  .leaf:first-child{break-before:auto}
+  .entry{display:grid;grid-template-columns:28.5% minmax(0,1fr);gap:3.6%;padding:16px 0;break-inside:avoid;align-items:center}
+  .art{width:100%}
+  .plate{width:100%;height:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .wide{break-inside:avoid;padding:14px 0 6px}
+  .chapter{break-after:avoid}
+  .entry p,.attempt span,.hint{font-size:9.5pt}
+  h3{font-size:16.5pt}
+  h2,.chapterline>span{font-size:24pt}
+  th,td{font-size:8.8pt;padding:7px 8px}
+  .note{font-size:8.8pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="leaf">
+  <div class="chapter">
+    <div class="chapterline">
+      <span>01</span>
+      <h2>远程算力的两种做法</h2>
+      <small>ENTRIES　001 – 003</small>
+    </div>
+    <p>本地看界面、云端跑 GPU：为什么有的像实时直连，有的像写订单丢进信箱？</p>
+  </div>
+
+  <div class="entries">
+    <div class="entry" id="entry001">
+      <div class="art">
+        <svg class="plate" width="256" height="256" role="img" aria-label="客户端经长连接直接调用云端 GPU 服务并实时返回结果" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="t1" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
+            <pattern id="g1" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
+          </defs>
+          <rect width="256" height="256" fill="url(#t1)"/>
+          <rect width="256" height="256" fill="url(#g1)"/>
+          <text x="128" y="34" fill="#b7cbc6" text-anchor="middle" font-size="11">INTERACTIVE  /  SYNC RPC</text>
+          <rect x="20" y="88" width="66" height="68" rx="4" fill="#1b3433" stroke="#99d9bd" stroke-width="1.8"/>
+          <text x="53" y="118" fill="#faf4df" text-anchor="middle" font-size="12">Local UI</text>
+          <text x="53" y="136" fill="#99d9bd" text-anchor="middle" font-size="9.5">Client</text>
+          <rect x="170" y="88" width="66" height="68" rx="4" fill="#1b3433" stroke="#ffc483" stroke-width="1.8"/>
+          <text x="203" y="118" fill="#faf4df" text-anchor="middle" font-size="12">GPU</text>
+          <text x="203" y="136" fill="#ffc483" text-anchor="middle" font-size="9.5">Live Server</text>
+          <path d="M88 108 H164" stroke="#ffc483" stroke-width="2.2" stroke-linecap="round"/>
+          <polygon points="169,108 161,103 161,113" fill="#ffc483"/>
+          <path d="M168 136 H92" stroke="#99d9bd" stroke-width="2.2" stroke-linecap="round"/>
+          <polygon points="87,136 95,131 95,141" fill="#99d9bd"/>
+          <text x="128" y="99" fill="#ffc483" text-anchor="middle" font-size="9.5">HTTP / Request</text>
+          <text x="128" y="153" fill="#99d9bd" text-anchor="middle" font-size="9.5">WS / Progress</text>
+          <rect x="44" y="188" width="168" height="32" rx="3" fill="#162d2c" stroke="#46615f" stroke-width="1"/>
+          <text x="128" y="208" fill="#faf4df" text-anchor="middle" font-size="10">Tunnel / Direct Port</text>
+        </svg>
+      </div>
+      <div class="copy">
+        <div class="rub"><em>001</em><i>/</i>交互式直连 · Interactive RPC</div>
+        <h3>点一下立刻出图，背后靠的是长连接通道</h3>
+        <p>英文常称 <b>Interactive / Synchronous Remote Client-Server</b>，在跨公网时常搭配 <b>Tunnel / Reverse Proxy</b>（反向代理/隧道）。本地界面点击后直接把请求打到远端常驻 GPU 服务，再通过 HTTP / WebSocket 实时推回进度条和画面。</p>
+        <div class="hint"><b>读图</b><span>上下两条箭头是双向直连通道，GPU 必须一直在线等待请求。</span></div>
+        <div class="hint attempt"><b>试一试</b><span>想一想：如果 GPU 随时可能被回收或断线，正在跑的进度会怎样？</span></div>
+      </div>
+    </div>
+
+    <div class="entry" id="entry002">
+      <div class="art">
+        <svg class="plate" width="256" height="256" role="img" aria-label="本地生产者把任务 JSON 放入云盘队列，Colab 消费者拉取运行并写回结果" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="t2" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
+            <pattern id="g2" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
+          </defs>
+          <rect width="256" height="256" fill="url(#t2)"/>
+          <rect width="256" height="256" fill="url(#g2)"/>
+          <text x="128" y="32" fill="#b7cbc6" text-anchor="middle" font-size="11">ASYNC JOB QUEUE  /  BATCH</text>
+          <rect x="16" y="64" width="60" height="54" rx="4" fill="#1b3433" stroke="#99d9bd" stroke-width="1.6"/>
+          <text x="46" y="88" fill="#faf4df" text-anchor="middle" font-size="10.5">Producer</text>
+          <text x="46" y="104" fill="#99d9bd" text-anchor="middle" font-size="9">Local UI</text>
+          <rect x="98" y="64" width="60" height="54" rx="4" fill="#1b3433" stroke="#ffc483" stroke-width="1.8"/>
+          <text x="128" y="88" fill="#faf4df" text-anchor="middle" font-size="10.5">Queue/</text>
+          <text x="128" y="104" fill="#ffc483" text-anchor="middle" font-size="9">*.json</text>
+          <rect x="180" y="64" width="60" height="54" rx="4" fill="#1b3433" stroke="#99d9bd" stroke-width="1.6"/>
+          <text x="210" y="88" fill="#faf4df" text-anchor="middle" font-size="10.5">Consumer</text>
+          <text x="210" y="104" fill="#99d9bd" text-anchor="middle" font-size="9">Colab GPU</text>
+          <path d="M77 91 H93" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="97,91 90,87 90,95" fill="#ffc483"/>
+          <path d="M159 91 H175" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="179,91 172,87 172,95" fill="#ffc483"/>
+          <path d="M210 119 V168 H164" stroke="#99d9bd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="159,168 166,164 166,172" fill="#99d9bd"/>
+          <rect x="56" y="148" width="102" height="40" rx="4" fill="#162d2c" stroke="#99d9bd" stroke-width="1.4"/>
+          <text x="107" y="166" fill="#faf4df" text-anchor="middle" font-size="10">Generations/</text>
+          <text x="107" y="180" fill="#99d9bd" text-anchor="middle" font-size="8.5">PNG + JSON + preview</text>
+          <text x="128" y="218" fill="#ffc483" text-anchor="middle" font-size="9.5">.running  -&gt;  .done  lock</text>
+        </svg>
+      </div>
+      <div class="copy">
+        <div class="rub"><em>002</em><i>/</i>异步任务队列 · Producer–Consumer</div>
+        <h3>为什么用云盘当“信箱”会觉得有点机械？</h3>
+        <p>英文称 <b>Async Job Queue / Batch Processing</b>，设计模式上叫 <b>Producer–Consumer</b>（生产者-消费者）。本地把任务写成 JSON 丢进 <code>Queue/</code>，Colab 无头 Worker 拉取执行并写回 <code>Generations/</code>，用 <code>.running → .done</code> 防重复。</p>
+        <div class="hint"><b>读图</b><span>界面与算力被中间的 <code>Queue/</code> 彻底解耦，两边不必同时在线。</span></div>
+        <div class="hint attempt"><b>试一试</b><span>正式工程里会加自动触发器（Scheduler / Daemon）；在 Colab 手动点运行，才显得偏机械。</span></div>
+      </div>
+    </div>
+
+    <div class="entry" id="entry003">
+      <div class="art">
+        <svg class="plate" width="256" height="256" role="img" aria-label="二维坐标轴对比两种做法：横轴反馈速度，纵轴省钱与抗断线" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="t3" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
+            <pattern id="g3" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
+          </defs>
+          <rect width="256" height="256" fill="url(#t3)"/>
+          <rect width="256" height="256" fill="url(#g3)"/>
+          <text x="128" y="30" fill="#b7cbc6" text-anchor="middle" font-size="11">DECISION  MATRIX</text>
+          <path d="M46 196 H224 M46 196 V50" stroke="#b7cbc6" stroke-width="1.6" stroke-linecap="round"/>
+          <polygon points="228,196 220,192 220,200" fill="#b7cbc6"/>
+          <polygon points="46,46 42,54 50,54" fill="#b7cbc6"/>
+          <text x="135" y="218" fill="#b7cbc6" text-anchor="middle" font-size="9.5">Interactive Speed →</text>
+          <text x="31" y="122" fill="#b7cbc6" text-anchor="middle" font-size="9.5" transform="rotate(-90 31 122)">Cost / Resilience →</text>
+          <circle cx="88" cy="86" r="24" fill="#2c534d" stroke="#99d9bd" stroke-width="1.8"/>
+          <text x="88" y="83" fill="#faf4df" text-anchor="middle" font-size="9.5">Async</text>
+          <text x="88" y="96" fill="#99d9bd" text-anchor="middle" font-size="9">Queue</text>
+          <circle cx="182" cy="148" r="24" fill="#5e4030" stroke="#ffc483" stroke-width="1.8"/>
+          <text x="182" y="145" fill="#faf4df" text-anchor="middle" font-size="9.5">Direct</text>
+          <text x="182" y="158" fill="#ffc483" text-anchor="middle" font-size="9">RPC</text>
+        </svg>
+      </div>
+      <div class="copy">
+        <div class="rub"><em>003</em><i>/</i>方案取舍 · Trade-offs</div>
+        <h3>没有谁更高级，只看你现在要“丝滑”还是“省钱抗断线”</h3>
+        <p>高频连调 20 次参数、希望点一下几秒见图 → 选 <b>交互式直连</b>，并优先使用原生支持端口直连的云 GPU（如 GCE / RunPod / Vast.ai）。攒一批图统一跑、或者在 Colab 上控制计算单元开销 → 选 <b>异步任务队列</b>。</p>
+        <div class="hint"><b>读图</b><span>纵轴越靠上越抗断线、越省空转费用；横轴越靠右反馈越快。</span></div>
+        <div class="hint attempt"><b>试一试</b><span>把“改提示词和排布局”放本地，“集中出图”放 Colab，看能省下多少 GPU 空转时间。</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wide">
+    <h4>一页速查对照表</h4>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%">维度</th>
+          <th style="width:41%">交互式直连（Interactive RPC / Tunnel）</th>
+          <th style="width:41%">异步任务队列（Async Job Queue / Batch）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>核心隐喻</b></td>
+          <td>当面点菜，做好立刻端上来</td>
+          <td>把订单写进信箱，集中做好放取餐柜</td>
+        </tr>
+        <tr>
+          <td><b>典型英文词</b></td>
+          <td><code>synchronous</code>、<code>reverse proxy</code>、<code>tunnel</code>、<code>WebSocket</code></td>
+          <td><code>producer-consumer</code>、<code>decoupled</code>、<code>worker</code>、<code>batch processing</code></td>
+        </tr>
+        <tr>
+          <td><b>体感与代价</b></td>
+          <td>反馈快、顺手；但 GPU 空转也计费，连接断开易丢进度</td>
+          <td>需要手动投递/触发，显得机械；但断线不丢图，不烧空转算力</td>
+        </tr>
+        <tr>
+          <td><b>推荐运行环境</b></td>
+          <td>本地显卡、RunPod、Vast.ai、GCE 等原生支持直连的机器</td>
+          <td>Google Colab（无头 <code>127.0.0.1:8188</code>）+ Google Drive</td>
+        </tr>
+        <tr>
+          <td><b>AniLab 对应</b></td>
+          <td>（不走 Colab 隧道）</td>
+          <td>本地 <code>index.html</code> / CPU 版 ComfyUI → <code>Queue/</code> → Colab → <code>Generations/</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <b>Colab 条款补充（已核对官方 FAQ）：</b>官方明确将限制分为两层——① 无论是否付费都禁止挖矿、DoS、远程代理、与交互式计算无关的通用 Web 服务/文件托管等；② <b>在没有可用计算单元（Compute Units）的免费运行时中</b>，额外禁止 SSH shell、远程桌面、绕过笔记本主要通过网页 UI 交互、国际象棋训练与分布式计算工作器。因此 Colab Pro 有额度时与免费运行时不同，但暴露公网隧道仍可能触发自动风控，无头队列依然更稳。
+    </div>
+  </div>
+
+  <div class="folio">LEARN · REMOTE COMPUTE　 /　 01</div>
+</section>
+</main>
+</body>
+</html>
