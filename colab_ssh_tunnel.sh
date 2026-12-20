@@ -16,6 +16,7 @@ AUTO_RM=0
 CHECK_ONLY=0
 LOGIN_ONLY=0
 SETUP_ANIMA=0
+ANIMA_PROFILE="${COLAB_ANIMA_PROFILE:-turbo}"
 GPU_SET=0
 HIGH_MEM_SET=0
 MAX_RETRIES="${COLAB_MAX_RETRIES:-10}"
@@ -26,7 +27,8 @@ usage() {
 Usage: colab_ssh_tunnel.sh [OPTIONS]
   --check              Preflight only (tools + Google HTTPS reachability, no GPU requested)
   --login              Run interactive `colab sessions` to save OAuth token to WSL keyring
-  --setup-anima        Install ComfyUI v0.18.0 + Anima weights (~5.6 GB) and start on port (defaults to T4, Standard RAM)
+  --setup-anima        Install ComfyUI v0.18.0 + Anima weights (~5.3 GB) and start on port (defaults to T4, Standard RAM)
+  --anima-profile P    Anima weight profile: turbo | base | aesthetic (default: turbo)
   -s, --session NAME   Colab session name (default: anilab-moss, or anilab-anima with --setup-anima)
   -p, --port PORT      Local & remote port to forward (default: 8188)
   --gpu TYPE           GPU if session is auto-created (T4, L4, A100; default: L4, or T4 with --setup-anima)
@@ -44,6 +46,7 @@ while [[ $# -gt 0 ]]; do
     --check) CHECK_ONLY=1; shift ;;
     --login) LOGIN_ONLY=1; shift ;;
     --setup-anima) SETUP_ANIMA=1; shift ;;
+    --anima-profile) ANIMA_PROFILE="$2"; shift 2 ;;
     -s|--session) SESSION="$2"; shift 2 ;;
     -p|--port) PORT="$2"; shift 2 ;;
     --gpu) GPU="$2"; GPU_SET=1; shift 2 ;;
@@ -178,7 +181,11 @@ PROXY_CMD="colab ssh --proxy-mode -s ${SESSION} -i ${KEY_PATH}"
 
 # 2.5) Optionally bootstrap ComfyUI v0.18.0 + Anima weights and launch on 127.0.0.1:$PORT
 if [[ $SETUP_ANIMA -eq 1 ]]; then
-  echo "Bootstrapping ComfyUI v0.18.0 + Anima on '$SESSION' (port $PORT)..."
+  case "$ANIMA_PROFILE" in
+    turbo|base|aesthetic) ;;
+    *) echo "Invalid --anima-profile: $ANIMA_PROFILE (expected turbo, base, or aesthetic)" >&2; exit 2 ;;
+  esac
+  echo "Bootstrapping ComfyUI v0.18.0 + Anima (${ANIMA_PROFILE}) on '$SESSION' (port $PORT)..."
   ssh -i "$KEY_PATH" -o IdentitiesOnly=yes \
     -o "ProxyCommand=${PROXY_CMD}" \
     -o "StrictHostKeyChecking=no" \
@@ -186,7 +193,7 @@ if [[ $SETUP_ANIMA -eq 1 ]]; then
     -o "ConnectTimeout=120" \
     -o "ServerAliveInterval=15" \
     -o "ServerAliveCountMax=6" \
-    root@colab-runtime "ANILAB_PORT=${PORT} bash -s" <<'REMOTE_EOF'
+    root@colab-runtime "ANILAB_PORT=${PORT} ANILAB_ANIMA_PROFILE=${ANIMA_PROFILE} bash -s" <<'REMOTE_EOF'
 set -euo pipefail
 TAG="v0.18.0"
 BASE="/content/anilab-tunnel"
@@ -206,37 +213,38 @@ if [[ ! -x "$PY" ]]; then
 fi
 python3 -m pip --python "$PY" install -q -r "${UI}/requirements.txt" huggingface_hub requests
 
-"$PY" - "$UI" <<'PYEOF'
+"$PY" - "$UI" "${ANILAB_ANIMA_PROFILE:-turbo}" <<'PYEOF'
 import sys, requests
 from pathlib import Path
 from huggingface_hub import hf_hub_download
 
 ui = Path(sys.argv[1])
+profile = sys.argv[2]
 info = requests.get("https://huggingface.co/api/models/circlestone-labs/Anima", timeout=45)
 info.raise_for_status()
 data = info.json()
 rev = data["sha"]
 names = [f["rfilename"] for f in data["siblings"]]
-defaults = {
-    "diffusion_models": "anima-turbo-v1.2b.safetensors",
+dit_defaults = {
+    "turbo": "anima-turbo-v1.2b.safetensors",
+    "base": "anima-base-v1.0.safetensors",
+    "aesthetic": "anima-aesthetic-v1.1.safetensors",
+}
+targets = {
+    "diffusion_models": dit_defaults[profile],
     "text_encoders": "qwen_3_06b_base.safetensors",
     "vae": "qwen_image_vae.safetensors",
 }
-terms = {"diffusion_models": "turbo", "text_encoders": "qwen", "vae": "vae"}
-for folder, term in terms.items():
-    matches = [p.split("/")[-1] for p in names if p.startswith(f"split_files/{folder}/") and p.count("/") == 2 and p.endswith(".safetensors") and term in p.lower()]
-    if defaults[folder] in matches:
-        fname = defaults[folder]
-    elif len(matches) == 1:
-        fname = matches[0]
-    else:
-        raise ValueError(f"Unexpected weights in {folder}: {matches}")
+for folder, fname in targets.items():
+    rel = f"split_files/{folder}/{fname}"
+    if rel not in names:
+        raise ValueError(f"Expected weight missing from repo manifest: {rel}")
     target = ui / "models" / folder / fname
     if target.exists():
         print(f"Already ready: {folder}/{fname}")
         continue
     print(f"Downloading {folder}/{fname} (rev {rev[:8]})...")
-    cached = Path(hf_hub_download(repo_id="circlestone-labs/Anima", revision=rev, filename=f"split_files/{folder}/{fname}"))
+    cached = Path(hf_hub_download(repo_id="circlestone-labs/Anima", revision=rev, filename=rel))
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.is_symlink() or target.exists():
         target.unlink()
