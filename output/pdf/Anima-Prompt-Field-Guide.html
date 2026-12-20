@@ -3,434 +3,572 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anima 构图视角、画风与光线速查手册</title>
+<title>Anima 提示词与 LoRA 速查手册</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#e6e5df;color:#262722;font:15px/1.62 "Segoe UI","Microsoft YaHei",sans-serif;--paper:#faf9f5;--line:#d5d3c9;--green:#276552;--rust:#a15236;--serif:Georgia,STZhongsong,"Songti SC","Noto Serif CJK SC",SimSun,serif}
-main{width:min(950px,100% - 36px);margin:auto}
-.leaf{margin:19px auto;padding:38px clamp(22px,4.5vw,52px) 22px;background:var(--paper)}
-.chapterline{display:flex;align-items:baseline;gap:18px}
-.chapterline>span{font:32px Georgia,serif;color:var(--rust)}
-h2,h3{margin:0;font:400 clamp(26px,2.8vw,34px)/1.28 var(--serif);color:#23241e}
-.chapterline small{margin-left:auto;font:bold 11.5px "Segoe UI",sans-serif;letter-spacing:.12em;color:#575d54}
-.chapter p{margin:8px 0 14px;color:#5b5e57;font-size:14.5px}
-.entry{display:grid;grid-template-columns:28.5% minmax(0,1fr);gap:3.6%;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+body{margin:0;background:#e6e5df;color:#262722;font:14.5px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--paper:#faf9f5;--line:#d5d3c9;--green:#276552;--rust:#a15236;--serif:Georgia,STZhongsong,"Songti SC","Noto Serif CJK SC",SimSun,serif}
+main{width:min(940px,100% - 36px);margin:auto}
+.leaf{margin:19px auto;padding:36px clamp(22px,4.5vw,50px) 22px;background:var(--paper)}
+.chapterline{display:flex;align-items:baseline;gap:16px;padding-bottom:10px;border-bottom:2px solid #262722}
+.chapterline>span{font:30px Georgia,serif;color:var(--rust)}
+h2{margin:0;font:400 clamp(24px,2.6vw,30px)/1.2 var(--serif);color:#23241e}
+.chapterline small{margin-left:auto;font:600 11px "Segoe UI",sans-serif;letter-spacing:.14em;color:#686c63}
+.subtitle{margin:10px 0 6px;color:#5b5e57;font-size:13.5px}
+.entry{display:grid;grid-template-columns:26% minmax(0,1fr);gap:4%;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.entry:last-child{border-bottom:none}
 .art{width:100%;min-width:0}
 .plate{display:block;width:100%;height:auto;aspect-ratio:1/1}
-.plate text{font-family:Consolas,"Microsoft YaHei",sans-serif;letter-spacing:.01em}
-.copy{min-width:0;overflow-wrap:anywhere}
-.rub{color:var(--green);font:700 12px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.07em}
-.rub em{font:600 13px Consolas,monospace;color:#5a5d55}
-.rub i{color:#8b8e82;padding:0 9px;font-style:normal}
-h3{margin:4px 0 6px;font-size:clamp(19px,1.9vw,23px);line-height:1.34}
-.entry p{margin:0 0 7px;font-size:14px}
-.hint{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;color:#64665d;margin-top:4px;font-size:13.5px;line-height:1.52}
-.hint b{font:600 11.5px/1.9 "Microsoft YaHei",sans-serif;letter-spacing:.04em}
-.attempt{color:var(--green)}
-.attempt span{font:14px/1.5 Georgia,STKaiti,KaiTi,serif}
-.entry:nth-of-type(even) .rub,.entry:nth-of-type(even) .attempt{color:var(--rust)}
-code{font:0.92em Consolas,monospace;color:#12594b}
-.wide{padding:14px 0 6px;border-top:1px solid var(--line)}
-.wide h4{margin:0 0 8px;font:400 17px/1.3 var(--serif);color:#23241e}
-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.45}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-weight:700;color:#3d4039;border-top:1px solid #b8b6ab;border-bottom:1px solid #b8b6ab;background:#f2f0e8}
-.note{margin:10px 0 4px;padding:8px 12px;border-left:3px solid var(--rust);background:#f4f2eb;font-size:12.2px;line-height:1.52;color:#3f413a}
-.folio{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font:600 11px Georgia,serif;letter-spacing:.12em;color:#595e52;text-align:right}
+.plate text{font-family:Consolas,"Segoe UI",sans-serif;letter-spacing:.01em}
+.copy{min-width:0}
+.tag-head{font:700 11px/1.4 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;color:var(--green);margin-bottom:4px}
+.entry:nth-of-type(even) .tag-head{color:var(--rust)}
+h3{margin:0 0 8px;font:400 clamp(18px,1.8vw,21px)/1.3 var(--serif);color:#23241e}
+.desc{margin:0 0 8px;font-size:13.5px;line-height:1.58;color:#34362f}
+.kw-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.kw{display:inline-block;padding:2px 7px;border-radius:3px;background:#edf3ef;border:1px solid #d4e2da;color:#165446;font:12px/1.4 Consolas,monospace}
+.kw.warn{background:#f9efe9;border-color:#e8cfc2;color:#8e4126}
+.wide{padding:14px 0 4px}
+.wide h4{margin:0 0 8px;font:700 12.5px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.06em;color:#3a3d35}
+table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.48}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700;color:#3d4039;border-top:1.5px solid #9f9d91;border-bottom:1px solid #9f9d91;background:#f2f0e8}
+td.en{font-family:Consolas,monospace;font-size:11.6px;color:#145648;line-height:1.55}
+td.en b{font-weight:700;color:#0e4137}
+td.cn-name{font-weight:700;color:#262722;white-space:nowrap}
+td.cn-note{color:#4a4d45}
+.tip-box{margin:12px 0 4px;padding:9px 13px;border-left:3px solid var(--rust);background:#f4f2eb;font-size:12.2px;line-height:1.55;color:#3f413a}
+.tip-box code{font:11.5px Consolas,monospace;color:#8e4126;background:none;padding:0;border:none}
+.pblock{margin:6px 0 12px;padding:11px 14px;background:#f4f3ee;border:1px solid #d5d3c9;border-left:3px solid var(--green);border-radius:3px;font:11.6px/1.52 Consolas,monospace;color:#17473c;white-space:pre-wrap;overflow-wrap:anywhere}
+.pblock.neg{border-left-color:var(--rust);background:#f7f1ee;color:#6f311c}
+.plabel{margin:10px 0 2px;font:700 12px/1.3 "Microsoft YaHei",sans-serif;letter-spacing:.05em;color:#2f322b}
+.folio{margin-top:16px;border-top:1px solid var(--line);padding-top:9px;font:600 10.5px Georgia,serif;letter-spacing:.14em;color:#686c63;display:flex;justify-content:space-between}
 @media print{
-  @page{size:A4;margin:11mm 13mm}
+  @page{size:A4;margin:12mm 13mm}
   body{background:white;font-size:9.3pt;line-height:1.5}
   main{width:100%}
   .leaf{margin:0;padding:0;background:white;break-before:page}
   .leaf:first-child{break-before:auto}
-  .entry{display:grid;grid-template-columns:27% minmax(0,1fr);gap:3.4%;padding:13px 0;break-inside:avoid;align-items:center}
-  .art{width:100%}
-  .plate{width:100%;height:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .chapter{break-after:avoid}
-  .wide{break-inside:avoid;padding:10px 0 4px}
-  h2,.chapterline>span{font-size:21pt}
-  h3{font-size:14.2pt}
-  .entry p{font-size:9pt}
-  .hint{font-size:8.6pt}
-  .attempt span{font-size:8.8pt}
-  th,td{font-size:7.9pt;padding:5px 6px}
-  .note{font-size:8.1pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .folio{margin-top:10px;padding-top:7px}
+  .entry{grid-template-columns:23.5% minmax(0,1fr);gap:3.6%;padding:9px 0;break-inside:avoid}
+  .plate{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .kw,.tip-box,th{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .chapterline>span{font-size:20pt}
+  h2{font-size:19pt}
+  h3{font-size:13pt}
+  .desc{font-size:8.7pt}
+  .kw{font-size:7.5pt;padding:1.5px 5.5px}
+  .wide{padding:8px 0 2px;break-inside:avoid}
+  th,td{font-size:8pt;padding:4.8px 6.5px}
+  td.en{font-size:7.7pt}
+  .tip-box{font-size:7.9pt;padding:6px 10px;margin:9px 0 3px}
+  .pblock{padding:8px 10px;margin:6px 0 10px;font-size:7.7pt;line-height:1.45;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .folio{margin-top:9px;padding-top:6px;font-size:7.5pt}
 }
 </style>
 </head>
 <body>
 <main>
 
-<!-- PAGE 1: COMPOSITION & CAMERA ANGLES -->
+<!-- PAGE 1: COMPOSITION & CAMERA -->
 <section class="leaf">
-  <div class="chapter">
-    <div class="chapterline">
-      <span>01</span>
-      <h2>构图与视角控制</h2>
-      <small>ENTRIES　001 – 003</small>
-    </div>
-    <p>来源：BV18kKR69Eks（某单机游戏爱好者 · Anima V1 构图教程）+ 评论区 NL 权重要点 + AniLab T4 实测。</p>
+  <div class="chapterline">
+    <span>01</span>
+    <h2>构图与视角</h2>
+    <small>COMPOSITION &amp; CAMERA</small>
   </div>
+  <p class="subtitle">先用完整英文句子定好空间关系，再用短标签补锚点。</p>
 
-  <div class="entries">
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t1" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <pattern id="g1" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
-          </defs>
-          <rect width="256" height="256" fill="url(#t1)"/>
-          <rect width="256" height="256" fill="url(#g1)"/>
-          <text x="128" y="32" fill="#b7cbc6" text-anchor="middle" font-size="11">ANIMA WEIGHT BALANCE</text>
-          <rect x="28" y="138" width="76" height="50" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.5"/>
-          <text x="66" y="160" fill="#99d9bd" text-anchor="middle" font-size="10">Short Tag</text>
-          <text x="66" y="176" fill="#b7cbc6" text-anchor="middle" font-size="8.5">anchor only</text>
-          <rect x="132" y="68" width="96" height="120" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="2"/>
-          <text x="180" y="114" fill="#ffc483" text-anchor="middle" font-size="12">NL</text>
-          <text x="180" y="134" fill="#faf4df" text-anchor="middle" font-size="9.5">Sentence 1</text>
-          <text x="180" y="150" fill="#b7cbc6" text-anchor="middle" font-size="8.5">position / angle</text>
-          <text x="180" y="164" fill="#b7cbc6" text-anchor="middle" font-size="8.5">gaze / lighting</text>
-          <path d="M22 206 H234" stroke="#46615f" stroke-width="1.4"/>
-          <text x="128" y="228" fill="#ffc483" text-anchor="middle" font-size="10">NL  &gt;  Short Tags</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>001</em><i>/</i>核心铁律 · Natural Language First</div>
-        <h3>Anima 里自然语言权重压过短 Tag，关键视角必须写进 NL 首句</h3>
-        <p>T4 同种子实测已证实：只写 <code>looking right</code> 但 NL 把人物放右侧、灯放左侧，模型会顺着 NL 画成朝左看。因此<b>短 Tag 只当锚点</b>，机位、朝向、主光源、软硬阴影和环境占比必须用完整英文写进 NL。</p>
-        <div class="hint"><b>读图</b><span>橙框远高于绿框：两者冲突时，Anima 优先听 NL 的空间关系。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>画布也决定人脸细节：画全身却用小竖图时，先把镜头拉到 <code>upper body</code> 或放大画布。</span></div>
-      </div>
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg1" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg1)"/>
+        <text x="128" y="34" fill="#b7cbc6" text-anchor="middle" font-size="10.5">PROMPT PRIORITY</text>
+        <rect x="28" y="138" width="76" height="50" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.5"/>
+        <text x="66" y="160" fill="#99d9bd" text-anchor="middle" font-size="9.5">Short Tags</text>
+        <text x="66" y="176" fill="#b7cbc6" text-anchor="middle" font-size="8">anchor</text>
+        <rect x="132" y="68" width="96" height="120" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="2"/>
+        <text x="180" y="114" fill="#ffc483" text-anchor="middle" font-size="12">Sentence 1</text>
+        <text x="180" y="136" fill="#faf4df" text-anchor="middle" font-size="8.5">position</text>
+        <text x="180" y="152" fill="#faf4df" text-anchor="middle" font-size="8.5">angle / gaze</text>
+        <text x="180" y="168" fill="#faf4df" text-anchor="middle" font-size="8.5">light source</text>
+        <path d="M24 206 H232" stroke="#46615f" stroke-width="1.4"/>
+        <text x="128" y="228" fill="#ffc483" text-anchor="middle" font-size="9.5">Natural Language &gt; Tags</text>
+      </svg>
     </div>
-
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t2" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <pattern id="g2" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
-          </defs>
-          <rect width="256" height="256" fill="url(#t2)"/>
-          <rect width="256" height="256" fill="url(#g2)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">VERTICAL  &amp;  HORIZONTAL</text>
-          <circle cx="128" cy="128" r="22" fill="#23413f" stroke="#faf4df" stroke-width="1.8"/>
-          <text x="128" y="132" fill="#faf4df" text-anchor="middle" font-size="9.5">Subject</text>
-          <path d="M128 52 V98" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="128,103 123,95 133,95" fill="#ffc483"/>
-          <text x="128" y="45" fill="#ffc483" text-anchor="middle" font-size="8.8">from directly above</text>
-          <path d="M128 204 V158" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="128,153 123,161 133,161" fill="#99d9bd"/>
-          <text x="128" y="220" fill="#99d9bd" text-anchor="middle" font-size="8.8">from directly below</text>
-          <path d="M52 128 H98" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="103,128 95,123 95,133" fill="#99d9bd"/>
-          <text x="48" y="114" fill="#b7cbc6" text-anchor="middle" font-size="8.5">profile</text>
-          <path d="M204 128 H158" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="153,128 161,123 161,133" fill="#ffc483"/>
-          <text x="206" y="114" fill="#ffc483" text-anchor="middle" font-size="8.5">from behind</text>
-          <text x="206" y="144" fill="#b7cbc6" text-anchor="middle" font-size="7.5">no eye tags</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>002</em><i>/</i>垂直与水平视角 · Camera Orbit</div>
-        <h3>俯视加强写 directly，背面必须删掉面部与眼睛 Tag</h3>
-        <p><b>垂直：</b><code>from above</code> &lt; <code>from directly above</code>；<code>bird's-eye view</code> 需配足场景词；仰视同理用 <code>from below</code> / <code>from directly below</code>（<code>low angle</code> 效果接近仰视，作者通常不写）。<br>
-        <b>水平：</b>不写默认正面；<code>profile</code> 出侧身侧脸；<b><code>from behind</code> 禁止同时写眼睛/表情词</b>（否则角色会转脸），配角色 LoRA 时也必须删掉眼睛词；想回眸用 <code>from behind, looking back</code>。</p>
-        <div class="hint"><b>读图</b><span>四个方向箭头绕主体分布；橙色箭头为最容易翻车的强角度与背面。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>部分角色 LoRA 缺背面训练集，删净面部词仍画不出背面时可先降 LoRA 权重。</span></div>
-      </div>
-    </div>
-
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t3" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <pattern id="g3" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
-          </defs>
-          <rect width="256" height="256" fill="url(#t3)"/>
-          <rect width="256" height="256" fill="url(#g3)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">FRAMING  DISTANCE  LADDER</text>
-          <rect x="20" y="52" width="216" height="148" fill="none" stroke="#99d9bd" stroke-width="1.3" stroke-dasharray="4 3"/>
-          <text x="228" y="66" fill="#99d9bd" text-anchor="end" font-size="8.2">wide shot</text>
-          <rect x="44" y="68" width="168" height="118" fill="none" stroke="#b7cbc6" stroke-width="1.2"/>
-          <text x="205" y="81" fill="#b7cbc6" text-anchor="end" font-size="8">full body</text>
-          <rect x="70" y="84" width="116" height="84" fill="none" stroke="#b7cbc6" stroke-width="1.2"/>
-          <text x="179" y="96" fill="#b7cbc6" text-anchor="end" font-size="7.8">cowboy shot</text>
-          <rect x="92" y="102" width="72" height="52" fill="#23413f" stroke="#ffc483" stroke-width="1.8"/>
-          <text x="128" y="125" fill="#ffc483" text-anchor="middle" font-size="8.2">upper body</text>
-          <text x="128" y="138" fill="#faf4df" text-anchor="middle" font-size="7.2">close-up / head</text>
-          <text x="128" y="224" fill="#ffc483" text-anchor="middle" font-size="8.8">ASR fix: white shut -&gt; wide shot</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>003</em><i>/</i>镜头距离与特殊镜头 · Distance &amp; Lens</div>
-        <h3>从 extreme close-up 到 wide shot，按景别严格裁切可见标签</h3>
-        <p><b>距离梯队：</b><code>extreme close-up</code>（纯头）→ <code>head only</code>（Q 版表情）→ <code>close-up</code>（头肩，可搭 <code>focus</code> 部位词）→ <code>upper body</code>（最常用，人物细节足）→ <code>cowboy shot</code>（膝盖以上）→ <code>full body</code>（搭 <code>sitting</code> 更不易崩）→ <b><code>wide shot</code></b>（远景缩小人物、突出环境）。<br>
-        <b>特殊镜头：</b><code>dynamic angle</code>（随机冲击力）、<code>dutch angle</code>（倾斜动感）、<code>foreshortening</code>（透视缩短）。<code>fisheye</code>（鱼眼）易透视畸变，慎用。</p>
-        <div class="hint"><b>读图</b><span>越外层框环境占比越大；虚线框 <code>wide shot</code> 误写为 <code>white shirt</code> 会变成穿白衬衫。</span></div>
-        <div class="hint attempt"><b>试一试</b><span><code>anima_core.py</code> 已收录上述全部校验（<code>from behind</code> 防回头、<code>wide_shot</code> 景别与 <code>fisheye</code> 提醒）。</span></div>
+    <div class="copy">
+      <div class="tag-head">核心原则</div>
+      <h3>自然语言权重高于短标签</h3>
+      <p class="desc">人物站位、镜头角度、视线朝向、主光源方向与环境占比，都要写进自然语言第一句。两者冲突时，模型优先听自然语言。</p>
+      <div class="kw-row">
+        <span class="kw">left-center side</span>
+        <span class="kw">gazing right</span>
+        <span class="kw">two-thirds of frame</span>
       </div>
     </div>
   </div>
 
-  <div class="note">
-    <b>BV18kKR69Eks 字幕纠错（影响出图的关键项）：</b>
-    <code>white shut</code> → <b><code>wide shot</code></b>（广角远景，<b>不是</b> <code>white shirt</code>）；
-    <code>赤angle</code> → <b><code>dutch angle</code></b>；
-    <code>For shortening</code> → <b><code>foreshortening</code></b>；
-    <code>FISHINE</code> → <b><code>fisheye</code></b>；
-    <code>LAURA</code> → <b><code>LoRA</code></b>；
-    <code>安妮玛</code> → <b><code>Anima</code></b>。
-  </div>
-  <div class="folio">ANIMA FIELD GUIDE · 01　 /　 COMPOSITION</div>
-</section>
-
-<!-- PAGE 2: ART STYLES & MEDIUM RECIPES -->
-<section class="leaf">
-  <div class="chapter">
-    <div class="chapterline">
-      <span>02</span>
-      <h2>画风与媒介词库</h2>
-      <small>ENTRIES　004 – 005</small>
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg2" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg2)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">CAMERA ORBIT</text>
+        <circle cx="128" cy="128" r="22" fill="#23413f" stroke="#faf4df" stroke-width="1.8"/>
+        <text x="128" y="132" fill="#faf4df" text-anchor="middle" font-size="9">Subject</text>
+        <path d="M128 52 V98" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="128,103 123,95 133,95" fill="#ffc483"/>
+        <text x="128" y="45" fill="#ffc483" text-anchor="middle" font-size="8.4">from directly above</text>
+        <path d="M128 204 V158" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="128,153 123,161 133,161" fill="#99d9bd"/>
+        <text x="128" y="220" fill="#99d9bd" text-anchor="middle" font-size="8.4">from directly below</text>
+        <path d="M52 128 H98" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="103,128 95,123 95,133" fill="#99d9bd"/>
+        <text x="48" y="114" fill="#b7cbc6" text-anchor="middle" font-size="8.4">profile</text>
+        <path d="M204 128 H158" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="153,128 161,123 161,133" fill="#ffc483"/>
+        <text x="206" y="114" fill="#ffc483" text-anchor="middle" font-size="8.2">from behind</text>
+        <text x="206" y="144" fill="#b7cbc6" text-anchor="middle" font-size="7.5">no eye tags</text>
+      </svg>
     </div>
-    <p>来源：BV1n9MM6mE29（某单机游戏爱好者 · NovelAI &amp; Anima 画风复现教程）。核心：画风词结构 + 媒介强化 + 避坑清单。</p>
-  </div>
-
-  <div class="entries">
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t4" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <linearGradient id="paint" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffc483"/><stop offset="0.5" stop-color="#b86632"/><stop offset="1" stop-color="#4e6e68"/></linearGradient>
-          </defs>
-          <rect width="256" height="256" fill="url(#t4)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">CEL  VS.  PAINTERLY</text>
-          <rect x="22" y="54" width="96" height="128" rx="3" fill="#1c3534" stroke="#99d9bd" stroke-width="2"/>
-          <rect x="38" y="76" width="64" height="52" fill="#99d9bd" stroke="#faf4df" stroke-width="2.6"/>
-          <rect x="38" y="128" width="64" height="24" fill="#3b6e65" stroke="#faf4df" stroke-width="2.6"/>
-          <text x="70" y="172" fill="#99d9bd" text-anchor="middle" font-size="9">flat color</text>
-          <text x="70" y="200" fill="#b7cbc6" text-anchor="middle" font-size="8.2">clear lines</text>
-          <rect x="138" y="54" width="96" height="128" rx="3" fill="#1c3534" stroke="#ffc483" stroke-width="1.5"/>
-          <rect x="154" y="76" width="64" height="76" rx="14" fill="url(#paint)"/>
-          <text x="186" y="172" fill="#ffc483" text-anchor="middle" font-size="9">no lineart</text>
-          <text x="186" y="200" fill="#b7cbc6" text-anchor="middle" font-size="8.2">soft transitions</text>
-          <text x="128" y="229" fill="#faf4df" text-anchor="middle" font-size="8.8">Mix both freely for semi-thick</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>004</em><i>/</i>上色体系 · Cel Shading vs. Painterly</div>
-        <h3>完整画风公式：画师串 + 画风词 + 光线色调 + 质量词 + 内容</h3>
-        <p>教程特别强调：<b>Anima 下光靠画师串不够稳，必须补上明确画风词。</b>平涂用 <code>flat color, clear lines</code>（甚至 <code>blue outlines</code> 改描边色）；厚涂重过渡与材质，配光影词并用 <code>no lineart</code> 去掉轮廓线；两者可混用做半厚涂。</p>
-        <div class="hint"><b>读图</b><span>左块硬边色块 + 粗描边；右块无轮廓线 + 柔和渐变过渡。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>搭配我们刚验证过的 <code>(@mishima kurone:1.2), (@dairi:0.7)</code>，只改 <code>flat color</code> / <code>no lineart</code> 对比质感。</span></div>
+    <div class="copy">
+      <div class="tag-head">机位方向</div>
+      <h3>背面视角不要写眼睛与表情词</h3>
+      <p class="desc">不写水平方位默认正面。纯背面视角必须删掉面部、眼神、表情标签，否则角色会自动转脸；想做回眸则叠加回看词。</p>
+      <div class="kw-row">
+        <span class="kw">from above</span>
+        <span class="kw">from below</span>
+        <span class="kw">profile</span>
+        <span class="kw">from behind</span>
+        <span class="kw">looking back</span>
       </div>
     </div>
+  </div>
 
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t5" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <pattern id="g5" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
-          </defs>
-          <rect width="256" height="256" fill="url(#t5)"/>
-          <rect width="256" height="256" fill="url(#g5)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">MEDIUM  &amp;  SKIP-ARTIST</text>
-          <rect x="20" y="48" width="102" height="50" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
-          <text x="71" y="70" fill="#faf4df" text-anchor="middle" font-size="9">oil / watercolor</text>
-          <text x="71" y="85" fill="#99d9bd" text-anchor="middle" font-size="8">(medium) boost</text>
-          <rect x="134" y="48" width="102" height="50" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
-          <text x="185" y="70" fill="#faf4df" text-anchor="middle" font-size="9">ink wash / sketch</text>
-          <text x="185" y="85" fill="#99d9bd" text-anchor="middle" font-size="8">monochrome, greyscale</text>
-          <rect x="20" y="112" width="102" height="50" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.6"/>
-          <text x="71" y="134" fill="#ffc483" text-anchor="middle" font-size="9">pixel art / PC-98</text>
-          <text x="71" y="149" fill="#faf4df" text-anchor="middle" font-size="7.8">skip @artist</text>
-          <rect x="134" y="112" width="102" height="50" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.6"/>
-          <text x="185" y="134" fill="#ffc483" text-anchor="middle" font-size="9">chibi / chibi only</text>
-          <text x="185" y="149" fill="#faf4df" text-anchor="middle" font-size="7.8">skip @artist</text>
-          <rect x="20" y="178" width="216" height="44" rx="3" fill="#162d2c" stroke="#46615f" stroke-width="1"/>
-          <text x="128" y="198" fill="#b7cbc6" text-anchor="middle" font-size="8.6">Blue Archive style: add "no halo"</text>
-          <text x="128" y="212" fill="#b7cbc6" text-anchor="middle" font-size="8.3">Multi-panel manga: remove neg "multiple views"</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>005</em><i>/</i>特殊媒介与避坑 · Special Mediums</div>
-        <h3>像素与 Q 版尽量去掉普通画师串，IP 风格防特征泄漏</h3>
-        <p>做<b>油画 / 水彩</b>可加 <code>(medium)</code> 强化质感（经典名画风更适合通用大模型）；做<b>水墨 / 线稿 / 黑白漫画</b>加 <code>monochrome, greyscale</code> 防止意外溢色；做<b>像素 / Q 版</b>除非画师本身专画该类型，否则<b>去掉无关 <code>@artist</code></b>。</p>
-        <div class="hint"><b>读图</b><span>下方两只橙框标注了最容易被普通画师串破坏的两种画风。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>画蔚蓝档案画风记得补 <code>no halo</code>（防自带光环）；多格漫画建议逐格单独生成再拼版。</span></div>
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg3" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg3)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">FRAMING SCALE</text>
+        <rect x="20" y="52" width="216" height="150" fill="none" stroke="#99d9bd" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <text x="228" y="66" fill="#99d9bd" text-anchor="end" font-size="8.2">wide shot</text>
+        <rect x="44" y="68" width="168" height="120" fill="none" stroke="#b7cbc6" stroke-width="1.2"/>
+        <text x="205" y="81" fill="#b7cbc6" text-anchor="end" font-size="8">full body</text>
+        <rect x="70" y="84" width="116" height="84" fill="none" stroke="#b7cbc6" stroke-width="1.2"/>
+        <text x="179" y="96" fill="#b7cbc6" text-anchor="end" font-size="7.8">cowboy shot</text>
+        <rect x="92" y="102" width="72" height="52" fill="#23413f" stroke="#ffc483" stroke-width="1.8"/>
+        <text x="128" y="125" fill="#ffc483" text-anchor="middle" font-size="8.2">upper body</text>
+        <text x="128" y="138" fill="#faf4df" text-anchor="middle" font-size="7.2">close-up / head</text>
+        <text x="128" y="226" fill="#b7cbc6" text-anchor="middle" font-size="8">Larger canvas = sharper face</text>
+      </svg>
+    </div>
+    <div class="copy">
+      <div class="tag-head">景别与镜头</div>
+      <h3>画布尺寸和景别词要匹配</h3>
+      <p class="desc">人物太小会导致脸部缺细节。需要突出环境时用远景词缩小人物比例；鱼眼镜头容易透视畸变，尽量少用。</p>
+      <div class="kw-row">
+        <span class="kw">extreme close-up</span>
+        <span class="kw">upper body</span>
+        <span class="kw">cowboy shot</span>
+        <span class="kw">wide shot</span>
+        <span class="kw warn">fisheye</span>
       </div>
     </div>
   </div>
 
   <div class="wide">
-    <h4>常见画风提示词速查表（修正字幕识别后）</h4>
+    <h4>构图与视角速查</h4>
     <table>
-      <thead>
-        <tr>
-          <th style="width:17%">画风类别</th>
-          <th style="width:43%">核心提示词</th>
-          <th style="width:40%">避坑 / 实操要点</th>
-        </tr>
-      </thead>
+      <thead><tr><th style="width:20%">分类</th><th style="width:45%">提示词</th><th style="width:35%">要点</th></tr></thead>
       <tbody>
-        <tr><td><b>平涂 / 赛璐璐</b></td><td><code>flat color, clear lines</code>（可选 <code>blue outlines</code>）</td><td>色彩过渡少、边缘利落，适合配动画官方图词</td></tr>
-        <tr><td><b>厚涂 / 半厚涂</b></td><td><code>no lineart</code> + 明确光影词 + 厚涂画师串</td><td>皮肤/布料质感更强；比平涂更依赖画师串与光影 NL</td></tr>
-        <tr><td><b>油画</b></td><td><code>oil painting style, oil painting (medium)</code></td><td>想高度仿西方名画，通用大模型往往比二次元模型省事</td></tr>
-        <tr><td><b>水彩</b></td><td><code>watercolor painting</code> + 水渍晕染质感词</td><td>可与轻柔边缘、留白纸纹搭配使用</td></tr>
-        <tr><td><b>游戏 / 动漫官方</b></td><td>作品名 + <code>official art, game cg</code>（动画可叠 <code>flat color</code>）</td><td>独立游戏单人主美可直接写画师名；蔚蓝档案加 <b><code>no halo</code></b></td></tr>
-        <tr><td><b>水墨画</b></td><td><code>ink wash painting, monochrome, greyscale</code></td><td>想要更浓墨韵可适当加权；加笔触质感词</td></tr>
-        <tr><td><b>铅笔 / 线稿</b></td><td><code>sketch, monochrome, greyscale</code> + 纸纹词</td><td>防溢色一定要加黑白词，可配合杂乱排线描述</td></tr>
-        <tr><td><b>3D / 写实背景</b></td><td><code>3D blender, photo background</code>（或写实 LoRA）</td><td>仅背景写实可用 <code>photo background</code>；Q 版手办通用模型更稳</td></tr>
-        <tr><td><b>像素 / 复古</b></td><td><code>pixel art</code> / <code>PC-98</code> + 场景氛围词</td><td><b>避免无关画师串</b>；注意直出并非真低分辨率像素</td></tr>
-        <tr><td><b>黑白漫画 / Q 版</b></td><td><code>greyscale, monochrome, speech bubble, sound effect</code> / <code>chibi only</code></td><td>多格别把 <code>multiple views</code> 放负向；<b>Q 版避免普通画师串</b></td></tr>
+        <tr><td class="cn-name">俯视</td><td class="en">from above / from directly above / bird's-eye view</td><td class="cn-note">加正上方更强烈；鸟瞰需配场景词</td></tr>
+        <tr><td class="cn-name">仰视</td><td class="en">from below / from directly below</td><td class="cn-note">正下方效果比普通仰视更明显</td></tr>
+        <tr><td class="cn-name">水平方位</td><td class="en">profile / from behind / looking back</td><td class="cn-note">纯背面删掉眼睛和表情词</td></tr>
+        <tr><td class="cn-name">人物景别</td><td class="en">head only / close-up / upper body / cowboy shot / full body</td><td class="cn-note">半身最稳；全身搭配坐姿更不易崩</td></tr>
+        <tr><td class="cn-name">大景远景</td><td class="en">wide shot</td><td class="cn-note">缩小人物占比、突出环境</td></tr>
+        <tr><td class="cn-name">特殊镜头</td><td class="en">dynamic angle / dutch angle / foreshortening / fisheye</td><td class="cn-note">倾斜增动感；鱼眼谨慎使用</td></tr>
       </tbody>
     </table>
-
-    <div class="note">
-      <b>BV1n9MM6mE29 字幕纠错：</b>
-      <code>cr lies</code> → <b><code>clear lines</code></b>；
-      <code>NO lie art</code> → <b><code>no lineart</code></b>；
-      <code>green scale / grace scale</code> → <b><code>greyscale</code></b>；
-      <code>七笔 / 七比 only</code> → <b><code>chibi / chibi only</code></b>；
-      <code>PC酒吧</code> → <b><code>PC-98</code></b>；
-      <code>la / LAURA</code> → <b><code>LoRA</code></b>；
-      <code>lip lip</code> → <b><code>Liblib</code></b>；
-      <code>绝区灵</code> → <b><code>绝区零</code></b>。
-    </div>
+    <div class="tip-box"><b>易写错：</b>远景是 <code>wide shot</code>（不是 <code>white shirt</code>）；倾斜视角是 <code>dutch angle</code>；透视缩短是 <code>foreshortening</code>；鱼眼是 <code>fisheye</code>。</div>
   </div>
-  <div class="folio">ANIMA FIELD GUIDE · 02　 /　 STYLES &amp; MEDIUMS</div>
+
+  <div class="folio"><span>ANIMA 速查手册</span><span>01 / 05</span></div>
 </section>
 
-<!-- PAGE 3: LIGHTING, SHADOWS & REFLECTIONS -->
+<!-- PAGE 2: STYLES & MEDIUMS -->
 <section class="leaf">
-  <div class="chapter">
-    <div class="chapterline">
-      <span>03</span>
-      <h2>光线、阴影与反射</h2>
-      <small>ENTRIES　006 – 007</small>
+  <div class="chapterline">
+    <span>02</span>
+    <h2>画风与媒介</h2>
+    <small>STYLES &amp; MEDIUMS</small>
+  </div>
+  <p class="subtitle">完整公式：画师串 ＋ 画风词 ＋ 光线色调 ＋ 质量词 ＋ 画面内容。</p>
+
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg4" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
+          <linearGradient id="paint" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffc483"/><stop offset="0.5" stop-color="#b86632"/><stop offset="1" stop-color="#4e6e68"/></linearGradient>
+        </defs>
+        <rect width="256" height="256" fill="url(#bg4)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">CEL VS PAINTERLY</text>
+        <rect x="22" y="54" width="96" height="128" rx="3" fill="#1c3534" stroke="#99d9bd" stroke-width="2"/>
+        <rect x="38" y="76" width="64" height="52" fill="#99d9bd" stroke="#faf4df" stroke-width="2.6"/>
+        <rect x="38" y="128" width="64" height="24" fill="#3b6e65" stroke="#faf4df" stroke-width="2.6"/>
+        <text x="70" y="172" fill="#99d9bd" text-anchor="middle" font-size="9">flat color</text>
+        <text x="70" y="200" fill="#b7cbc6" text-anchor="middle" font-size="8.2">clear lines</text>
+        <rect x="138" y="54" width="96" height="128" rx="3" fill="#1c3534" stroke="#ffc483" stroke-width="1.5"/>
+        <rect x="154" y="76" width="64" height="76" rx="14" fill="url(#paint)"/>
+        <text x="186" y="172" fill="#ffc483" text-anchor="middle" font-size="9">no lineart</text>
+        <text x="186" y="200" fill="#b7cbc6" text-anchor="middle" font-size="8.2">painterly</text>
+        <text x="128" y="229" fill="#faf4df" text-anchor="middle" font-size="8.5">Blend both for semi-thick</text>
+      </svg>
     </div>
-    <p>来源：BV1nKKx6dESK（某单机游戏爱好者 · NovelAI &amp; Anima 光线教程）。<b>Anima 下光线词容易过强，注意降权重。</b></p>
+    <div class="copy">
+      <div class="tag-head">上色体系</div>
+      <h3>单靠画师串不够稳，必须补画风词</h3>
+      <p class="desc">平涂强调色块与利落轮廓；厚涂去掉黑线、依赖光影过渡与笔触质感。清线画师词会削弱去线效果，风格方向要保持一致。</p>
+      <div class="kw-row">
+        <span class="kw">flat color</span>
+        <span class="kw">clear lines</span>
+        <span class="kw">blue outlines</span>
+        <span class="kw">no lineart</span>
+        <span class="kw">painterly</span>
+      </div>
+    </div>
   </div>
 
-  <div class="entries">
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t6" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <pattern id="g6" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#a1cdb8" opacity=".18"/></pattern>
-          </defs>
-          <rect width="256" height="256" fill="url(#t6)"/>
-          <rect width="256" height="256" fill="url(#g6)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">LIGHT  DIRECTION  MAP</text>
-          <circle cx="128" cy="130" r="21" fill="#23413f" stroke="#faf4df" stroke-width="1.8"/>
-          <text x="128" y="134" fill="#faf4df" text-anchor="middle" font-size="9">Face</text>
-          <path d="M128 52 V98" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="128,103 123,95 133,95" fill="#ffc483"/>
-          <text x="128" y="45" fill="#ffc483" text-anchor="middle" font-size="8.2">top light (noon/stage)</text>
-          <path d="M128 206 V160" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="128,155 123,163 133,163" fill="#ffc483"/>
-          <text x="128" y="222" fill="#ffc483" text-anchor="middle" font-size="8.2">bottom (+ from below)</text>
-          <path d="M44 130 H96" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="101,130 93,125 93,135" fill="#99d9bd"/>
-          <text x="48" y="116" fill="#99d9bd" text-anchor="middle" font-size="8">side</text>
-          <text x="48" y="146" fill="#b7cbc6" text-anchor="middle" font-size="7.5">most used</text>
-          <path d="M212 130 H160" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
-          <polygon points="155,130 163,125 163,135" fill="#99d9bd"/>
-          <text x="206" y="116" fill="#99d9bd" text-anchor="middle" font-size="8">rim / back</text>
-          <text x="206" y="146" fill="#b7cbc6" text-anchor="middle" font-size="7.5">indoor OK</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>006</em><i>/</i>质量词与方向 · Quality &amp; Direction</div>
-        <h3>成套写光线质量词，写了明确光源就不必硬写方向</h3>
-        <p><b>质量套组：</b><code>cinematic lighting</code>、<code>lens flare</code>（六边形光晕）、<code>bloom</code>（泛光）、<code>light particles</code>（粒子）。注意 <code>soft lighting</code> 与高反差词（<code>dramatic lighting, chiaroscuro</code>）<b>互斥</b>；<code>flat lighting</code> 常放负向词。<br>
-        <b>方向速记：</b><code>side lighting</code> 最常用；<code>rim lighting</code> 凸显轮廓；<code>backlighting</code>（室内效果更好）；<b>伦勃朗光</b>二次元模型普遍偏弱，建议转给通用大模型后期补光。</p>
-        <div class="hint"><b>读图</b><span>阴雨/雪天用 <code>soft lighting</code>（正对应我们 v4 雨夜去硬阴影）；晴天强光用 <code>dramatic lighting</code>。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>Anima 中出现光线炸曝或斜向切光时，立刻降光效权重并改为描述柔和衰减。</span></div>
-      </div>
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg5" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg5)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">SPECIAL MEDIUMS</text>
+        <rect x="20" y="50" width="102" height="52" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="71" y="73" fill="#faf4df" text-anchor="middle" font-size="9">oil / watercolor</text>
+        <text x="71" y="89" fill="#99d9bd" text-anchor="middle" font-size="8">(medium)</text>
+        <rect x="134" y="50" width="102" height="52" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="185" y="73" fill="#faf4df" text-anchor="middle" font-size="9">ink wash / sketch</text>
+        <text x="185" y="89" fill="#99d9bd" text-anchor="middle" font-size="7.8">monochrome, greyscale</text>
+        <rect x="20" y="118" width="102" height="52" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.6"/>
+        <text x="71" y="141" fill="#ffc483" text-anchor="middle" font-size="9">pixel art / PC-98</text>
+        <text x="71" y="157" fill="#faf4df" text-anchor="middle" font-size="7.8">skip @artist</text>
+        <rect x="134" y="118" width="102" height="52" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.6"/>
+        <text x="185" y="141" fill="#ffc483" text-anchor="middle" font-size="9">chibi / chibi only</text>
+        <text x="185" y="157" fill="#faf4df" text-anchor="middle" font-size="7.8">skip @artist</text>
+        <text x="128" y="206" fill="#b7cbc6" text-anchor="middle" font-size="8.2">Blue Archive: add "no halo"</text>
+        <text x="128" y="222" fill="#b7cbc6" text-anchor="middle" font-size="8.2">Manga panels: drop neg "multiple views"</text>
+      </svg>
     </div>
-
-    <div class="entry">
-      <div class="art">
-        <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="t7" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
-            <linearGradient id="softs" x1="0" x2="1"><stop stop-color="#1a2f2e"/><stop offset="1" stop-color="#ffc483"/></linearGradient>
-          </defs>
-          <rect width="256" height="256" fill="url(#t7)"/>
-          <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">SHADOW  PAIRS  &amp;  RIPPLES</text>
-          <rect x="22" y="50" width="98" height="44" rx="3" fill="url(#softs)" stroke="#99d9bd" stroke-width="1.3"/>
-          <text x="71" y="109" fill="#99d9bd" text-anchor="middle" font-size="8.2">soft shadow</text>
-          <rect x="136" y="50" width="49" height="44" fill="#162928" stroke="#ffc483" stroke-width="1.3"/>
-          <rect x="185" y="50" width="49" height="44" fill="#ffc483" stroke="#ffc483" stroke-width="1.3"/>
-          <text x="185" y="109" fill="#ffc483" text-anchor="middle" font-size="8.2">hard shadow</text>
-          <rect x="22" y="128" width="98" height="40" rx="3" fill="#1d3534" stroke="#46615f"/>
-          <path d="M36 128 V168 M54 128 V168 M72 128 V168 M90 128 V168 M108 128 V168" stroke="#ffc483" stroke-width="4" opacity=".65"/>
-          <text x="71" y="183" fill="#b7cbc6" text-anchor="middle" font-size="8">striped shadow</text>
-          <rect x="136" y="128" width="98" height="40" rx="3" fill="#1d3534" stroke="#46615f"/>
-          <circle cx="158" cy="146" r="6" fill="#ffc483" opacity=".75"/>
-          <circle cx="184" cy="154" r="8" fill="#ffc483" opacity=".65"/>
-          <circle cx="212" cy="142" r="5" fill="#ffc483" opacity=".8"/>
-          <text x="185" y="183" fill="#b7cbc6" text-anchor="middle" font-size="8">dappled sunlight</text>
-          <rect x="22" y="196" width="212" height="36" rx="3" fill="#162d2c" stroke="#99d9bd" stroke-width="1"/>
-          <text x="128" y="211" fill="#99d9bd" text-anchor="middle" font-size="8">Water: add "ripples" to hide flaws</text>
-          <text x="128" y="224" fill="#ffc483" text-anchor="middle" font-size="7.8">Mirror reflections: use with caution</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <div class="rub"><em>007</em><i>/</i>阴影、冷暖与反射 · Shadows &amp; Reflections</div>
-        <h3>用成对反义词控软硬，水面加 ripples 藏反射瑕疵</h3>
-        <p>阴影两对核心反义词：<b><code>soft shadow</code> ↔ <code>hard shadow</code></b>、<b><code>subtle shadow</code> ↔ <code>deep shadow</code></b>。想要特殊投影用 <code>striped shadow</code>（百叶窗/栏杆）、<code>dappled sunlight</code>（树叶斑驳光）、<code>colored shadow</code>（彩色阴影避死黑）。<br>
-        <b>反射避坑：</b>镜子反射极易出错，慎用；<b>水面反射加 <code>ripples</code>（涟漪）</b>可自然掩盖倒影瑕疵。精确反射或伦勃朗光建议交给通用大模型。</p>
-        <div class="hint"><b>读图</b><span>左上渐变对应柔和阴影，右上硬切对应锐利阴影——这就是我们修掉 v3 斜向切光的原理。</span></div>
-        <div class="hint attempt"><b>试一试</b><span>常见冷暖对比技巧：受光面暖色、阴影面冷色（但要避免背景光源比暖脸更抢眼）。</span></div>
+    <div class="copy">
+      <div class="tag-head">避坑规则</div>
+      <h3>像素与 Q 版尽量去掉普通画师串</h3>
+      <p class="desc">黑白水墨与线稿要锁住灰度防止意外上色；模仿作品官方风格时，注意屏蔽角色固有标志物（例如蔚蓝档案的光环）。</p>
+      <div class="kw-row">
+        <span class="kw">monochrome</span>
+        <span class="kw">greyscale</span>
+        <span class="kw">chibi only</span>
+        <span class="kw warn">no halo</span>
       </div>
     </div>
   </div>
 
   <div class="wide">
-    <h4>光线与阴影速查表（修正字幕识别后）</h4>
+    <h4>常用画风提示词速查</h4>
+    <table>
+      <thead><tr><th style="width:19%">画风类别</th><th style="width:45%">提示词</th><th style="width:36%">要点</th></tr></thead>
+      <tbody>
+        <tr><td class="cn-name">平涂 / 赛璐璐</td><td class="en">flat color, clear lines</td><td class="cn-note">色块利落；可指定描边色</td></tr>
+        <tr><td class="cn-name">厚涂 / 半厚涂</td><td class="en">no lineart, painterly</td><td class="cn-note">搭配光影描述与厚涂画师词</td></tr>
+        <tr><td class="cn-name">油画</td><td class="en">oil painting style, oil painting (medium)</td><td class="cn-note">名画风更适合通用大模型</td></tr>
+        <tr><td class="cn-name">水彩</td><td class="en">watercolor painting</td><td class="cn-note">搭配晕染边缘与纸纹质感</td></tr>
+        <tr><td class="cn-name">游戏 / 动漫官方</td><td class="en">official art, game cg</td><td class="cn-note">前加作品名；蔚蓝档案加去光环词</td></tr>
+        <tr><td class="cn-name">水墨画</td><td class="en">ink wash painting, monochrome, greyscale</td><td class="cn-note">防溢色；想要浓墨可适当加权</td></tr>
+        <tr><td class="cn-name">铅笔 / 线稿</td><td class="en">sketch, monochrome, greyscale</td><td class="cn-note">搭配排线与纸张纹理描述</td></tr>
+        <tr><td class="cn-name">写实背景</td><td class="en">3D blender, photo background</td><td class="cn-note">只让背景写实时用后者</td></tr>
+        <tr><td class="cn-name">像素 / 复古</td><td class="en">pixel art / PC-98</td><td class="cn-note">避免无关画师串</td></tr>
+        <tr><td class="cn-name">黑白漫画 / Q 版</td><td class="en">greyscale, speech bubble, sound effect / chibi only</td><td class="cn-note">多格建议分开生成再拼版</td></tr>
+      </tbody>
+    </table>
+    <div class="tip-box"><b>易写错：</b>清晰线条是 <code>clear lines</code>；去线是 <code>no lineart</code>；灰度是 <code>greyscale</code>；Q 版是 <code>chibi only</code>。</div>
+  </div>
+
+  <div class="folio"><span>ANIMA 速查手册</span><span>02 / 05</span></div>
+</section>
+
+<!-- PAGE 3: LIGHTING & SHADOWS -->
+<section class="leaf">
+  <div class="chapterline">
+    <span>03</span>
+    <h2>光线与阴影</h2>
+    <small>LIGHTING &amp; SHADOWS</small>
+  </div>
+  <p class="subtitle">光线词容易过强，注意降权；写明了光源就不必重复写方向。</p>
+
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg6" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg6)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">LIGHT DIRECTION</text>
+        <circle cx="128" cy="130" r="21" fill="#23413f" stroke="#faf4df" stroke-width="1.8"/>
+        <text x="128" y="134" fill="#faf4df" text-anchor="middle" font-size="9">Face</text>
+        <path d="M128 52 V98" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="128,103 123,95 133,95" fill="#ffc483"/>
+        <text x="128" y="45" fill="#ffc483" text-anchor="middle" font-size="8.2">top light</text>
+        <path d="M128 206 V160" stroke="#ffc483" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="128,155 123,163 133,163" fill="#ffc483"/>
+        <text x="128" y="222" fill="#ffc483" text-anchor="middle" font-size="8.2">bottom light</text>
+        <path d="M44 130 H96" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="101,130 93,125 93,135" fill="#99d9bd"/>
+        <text x="48" y="116" fill="#99d9bd" text-anchor="middle" font-size="8">side light</text>
+        <path d="M212 130 H160" stroke="#99d9bd" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="155,130 163,125 163,135" fill="#99d9bd"/>
+        <text x="206" y="116" fill="#99d9bd" text-anchor="middle" font-size="8">rim / back</text>
+      </svg>
+    </div>
+    <div class="copy">
+      <div class="tag-head">质量与方向</div>
+      <h3>柔光与高反差词不要混用</h3>
+      <p class="desc">质量词成套写效果更明显。阴雨雪天用漫反射柔光；晴天强光才用高对比。平光一般放到负面提示词里。</p>
+      <div class="kw-row">
+        <span class="kw">cinematic lighting</span>
+        <span class="kw">lens flare</span>
+        <span class="kw">bloom</span>
+        <span class="kw">light particles</span>
+        <span class="kw">rim lighting</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg7" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient>
+          <linearGradient id="sg" x1="0" x2="1"><stop stop-color="#1a2f2e"/><stop offset="1" stop-color="#ffc483"/></linearGradient>
+        </defs>
+        <rect width="256" height="256" fill="url(#bg7)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">SHADOW &amp; REFLECTION</text>
+        <rect x="22" y="50" width="98" height="44" rx="3" fill="url(#sg)" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="71" y="109" fill="#99d9bd" text-anchor="middle" font-size="8.2">soft shadow</text>
+        <rect x="136" y="50" width="49" height="44" fill="#162928" stroke="#ffc483" stroke-width="1.3"/>
+        <rect x="185" y="50" width="49" height="44" fill="#ffc483" stroke="#ffc483" stroke-width="1.3"/>
+        <text x="185" y="109" fill="#ffc483" text-anchor="middle" font-size="8.2">hard shadow</text>
+        <rect x="22" y="128" width="98" height="40" rx="3" fill="#1d3534" stroke="#46615f"/>
+        <path d="M36 128 V168 M54 128 V168 M72 128 V168 M90 128 V168 M108 128 V168" stroke="#ffc483" stroke-width="4" opacity=".65"/>
+        <text x="71" y="183" fill="#b7cbc6" text-anchor="middle" font-size="8">striped shadow</text>
+        <rect x="136" y="128" width="98" height="40" rx="3" fill="#1d3534" stroke="#46615f"/>
+        <circle cx="158" cy="146" r="6" fill="#ffc483" opacity=".75"/>
+        <circle cx="184" cy="154" r="8" fill="#ffc483" opacity=".65"/>
+        <circle cx="212" cy="142" r="5" fill="#ffc483" opacity=".8"/>
+        <text x="185" y="183" fill="#b7cbc6" text-anchor="middle" font-size="8">dappled sunlight</text>
+        <rect x="22" y="198" width="212" height="32" rx="3" fill="#162d2c" stroke="#99d9bd" stroke-width="1"/>
+        <text x="128" y="218" fill="#99d9bd" text-anchor="middle" font-size="8.2">water: ripples　|　mirror: avoid</text>
+      </svg>
+    </div>
+    <div class="copy">
+      <div class="tag-head">阴影与反射</div>
+      <h3>水面加涟漪，镜面反射尽量少碰</h3>
+      <p class="desc">受光面暖色、阴影面冷色是稳妥的冷暖对比，但别让背景灯光比人脸更亮。嫌纯黑阴影发闷时，可改用彩色阴影。</p>
+      <div class="kw-row">
+        <span class="kw">soft shadow</span>
+        <span class="kw">subtle shadow</span>
+        <span class="kw">colored shadow</span>
+        <span class="kw">ripples</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wide">
+    <h4>光线与阴影速查</h4>
+    <table>
+      <thead><tr><th style="width:20%">场景</th><th style="width:45%">提示词</th><th style="width:35%">要点</th></tr></thead>
+      <tbody>
+        <tr><td class="cn-name">光效质量套组</td><td class="en">cinematic lighting, lens flare, bloom, light particles</td><td class="cn-note">成套写更明显；过曝就降权重</td></tr>
+        <tr><td class="cn-name">晴天强光 / 窗光</td><td class="en">day, dramatic lighting, chiaroscuro / window</td><td class="cn-note">早中晚差别不大，直接写白天</td></tr>
+        <tr><td class="cn-name">阴天 / 雨雪天</td><td class="en">soft lighting, soft shadow, subtle shadow</td><td class="cn-note">漫反射柔和，勿与高反差词混用</td></tr>
+        <tr><td class="cn-name">日落 / 月光 / 暗夜</td><td class="en">sunset, golden hour / moonlight / night, dark background</td><td class="cn-note">写明光源后通常不用再写方向</td></tr>
+        <tr><td class="cn-name">人造光 / 束光</td><td class="en">spotlight / ray of light</td><td class="cn-note">烛光、霓虹灯直接写物体即可</td></tr>
+        <tr><td class="cn-name">特殊阴影 / 剪影</td><td class="en">colored shadow, striped shadow, dappled sunlight / silhouette</td><td class="cn-note">百叶窗条纹、树叶斑驳、剪影</td></tr>
+        <tr><td class="cn-name">水面 / 镜面</td><td class="en">ripples</td><td class="cn-note">涟漪藏倒影瑕疵；镜子谨慎使用</td></tr>
+        <tr><td class="cn-name">常用负面光效</td><td class="en">flat lighting, hard shadow</td><td class="cn-note">减少平光与硬斜切阴影</td></tr>
+      </tbody>
+    </table>
+    <div class="tip-box"><b>易写错：</b>光晕是 <code>lens flare</code>；明暗对比是 <code>chiaroscuro</code>；锐利阴影是 <code>hard shadow</code>；斑驳阳光是 <code>dappled sunlight</code>；涟漪是 <code>ripples</code>。</div>
+  </div>
+
+  <div class="folio"><span>ANIMA 速查手册</span><span>03 / 05</span></div>
+</section>
+
+<!-- PAGE 4: LORA TRIGGER WORDS -->
+<section class="leaf">
+  <div class="chapterline">
+    <span>04</span>
+    <h2>LoRA 触发词</h2>
+    <small>LOCAL LORA SHEET</small>
+  </div>
+  <p class="subtitle">只列生图时直接要抄的触发词、推荐权重和搭配建议。</p>
+
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg8" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg8)"/>
+        <text x="128" y="34" fill="#b7cbc6" text-anchor="middle" font-size="10.5">STRENGTH GUIDE</text>
+        <rect x="20" y="62" width="46" height="92" rx="3" fill="#1d3534" stroke="#46615f" stroke-width="1.2"/>
+        <text x="43" y="112" fill="#b7cbc6" text-anchor="middle" font-size="10.5">0.0</text>
+        <text x="43" y="172" fill="#b7cbc6" text-anchor="middle" font-size="8">base</text>
+        <rect x="76" y="62" width="46" height="92" rx="3" fill="#1f3f3c" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="99" y="112" fill="#99d9bd" text-anchor="middle" font-size="10.5">0.4</text>
+        <text x="99" y="172" fill="#99d9bd" text-anchor="middle" font-size="8">light</text>
+        <rect x="132" y="62" width="46" height="92" rx="3" fill="#2a4c45" stroke="#ffc483" stroke-width="1.8"/>
+        <text x="155" y="112" fill="#ffc483" text-anchor="middle" font-size="10.5">0.8</text>
+        <text x="155" y="172" fill="#ffc483" text-anchor="middle" font-size="8">sweet</text>
+        <rect x="188" y="62" width="46" height="92" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.4"/>
+        <text x="211" y="112" fill="#ffc483" text-anchor="middle" font-size="10.5">1.0+</text>
+        <text x="211" y="172" fill="#b7cbc6" text-anchor="middle" font-size="8">strong</text>
+        <text x="128" y="218" fill="#b7cbc6" text-anchor="middle" font-size="8">Keep seed fixed when comparing</text>
+      </svg>
+    </div>
+    <div class="copy">
+      <div class="tag-head">使用原则</div>
+      <h3>触发词放最前面，先去掉其它画师串</h3>
+      <p class="desc">测画风权重时，先拿掉普通画师串以免相互拉扯；固定同一种子按强度横比，容易找到最舒服的甜点位。画角色背面时记得去掉眼睛词。</p>
+      <div class="kw-row">
+        <span class="kw">trigger first</span>
+        <span class="kw">fixed seed</span>
+        <span class="kw">skip @artist</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wide">
+    <h4>已收 7 款 LoRA 速查表</h4>
     <table>
       <thead>
         <tr>
-          <th style="width:18%">场景 / 用途</th>
-          <th style="width:44%">核心提示词</th>
-          <th style="width:38%">实操要点</th>
+          <th style="width:21%">名称</th>
+          <th style="width:24%">触发词（置前）</th>
+          <th style="width:13%">推荐权重</th>
+          <th style="width:42%">搭配提示词与要点</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td><b>光线质量套组</b></td><td><code>cinematic lighting, lens flare, bloom, light particles</code></td><td>成套写比单词明显；Anima 适当降权重</td></tr>
-        <tr><td><b>晴天强光 / 室内窗</b></td><td><code>day, dramatic lighting, chiaroscuro</code> / <code>window</code></td><td>上/中/下午区别不大，直接写 <code>day</code> 即可</td></tr>
-        <tr><td><b>阴天 / 雨雪天</b></td><td><code>soft lighting, soft shadow, subtle shadow</code></td><td>漫反射柔和，与高反差词不要混用</td></tr>
-        <tr><td><b>日落 / 月光 / 暗夜</b></td><td><code>sunset, golden hour</code> / <code>moonlight</code> / <code>night, dark background</code></td><td>写了明确光源时，通常不必再重复方向词</td></tr>
-        <tr><td><b>人造光 / 一束光</b></td><td><code>spotlight</code> / <code>ray of light</code>（<code>light ray</code>）</td><td>烛光/火光/霓虹灯直接写物体即可自动生光</td></tr>
-        <tr><td><b>特殊阴影 / 剪影</b></td><td><code>colored shadow, striped shadow, dappled sunlight</code> / <code>silhouette</code></td><td>嫌纯黑阴影闷时加 <code>colored shadow</code></td></tr>
-        <tr><td><b>水面 / 镜面反射</b></td><td><code>ripples</code>（水面）/ 镜面反射谨慎使用</td><td>精确反射或伦勃朗光优先转给通用大模型</td></tr>
-        <tr><td><b>负面光效</b></td><td><code>flat lighting</code>（以及硬切光风险时加 <code>hard shadow</code>）</td><td>只在 Base（高 CFG）下效果明显</td></tr>
+        <tr>
+          <td class="cn-name">Anime In Real</td>
+          <td class="en"><b>Ani2rel</b></td>
+          <td class="en">0.7 – 1.0</td>
+          <td class="cn-note">搭配 <code>solo, depth of field, blurry background</code>；二次元角色配写实背景</td>
+        </tr>
+        <tr>
+          <td class="cn-name">米山舞风格</td>
+          <td class="en"><b>Yoneyama Mai Style</b></td>
+          <td class="en">0.6 – 1.5</td>
+          <td class="cn-note">加 <code>chromatic aberration</code> 增强色散；背景用长句描述增强律动</td>
+        </tr>
+        <tr>
+          <td class="cn-name">ningen mame</td>
+          <td class="cn-note"><b>无需触发词</b></td>
+          <td class="en">0.6 – 1.0</td>
+          <td class="cn-note">直接挂载即可，不要叠加其它画师串</td>
+        </tr>
+        <tr>
+          <td class="cn-name">Kazutake Hazano</td>
+          <td class="en"><b>@4x0style</b></td>
+          <td class="en">1.0</td>
+          <td class="cn-note">作者推荐直接用满强度，清透柔和插画质感</td>
+        </tr>
+        <tr>
+          <td class="cn-name">Nai5 其三</td>
+          <td class="en"><b>@painterly cine</b></td>
+          <td class="en">0.6 – 1.0</td>
+          <td class="cn-note">可配 <code>nuanced lighting transitions, moist glossy skin highlight</code></td>
+        </tr>
+        <tr>
+          <td class="cn-name">firedotinc</td>
+          <td class="en"><b>@firedotinc-old</b></td>
+          <td class="en">0.6 – 1.0</td>
+          <td class="cn-note">线条清爽、适合简洁背景人物立绘</td>
+        </tr>
+        <tr>
+          <td class="cn-name">Chibi Q 版</td>
+          <td class="en"><b>chibi</b></td>
+          <td class="en">0.5 – 1.0</td>
+          <td class="cn-note">搭配 <code>chibi only</code>；想保留细节降到中低权重，删掉大人比例描述</td>
+        </tr>
       </tbody>
     </table>
+    <div class="tip-box"><b>常用组合：</b>只换画风时保留同一句主体描述与同一种子；需要对比强弱，优先从 <code>0.4</code>、<code>0.8</code>、<code>1.0</code> 三档起步。</div>
+  </div>
 
-    <div class="note">
-      <b>BV1nKKx6dESK 字幕纠错（重要）：</b>
-      <code>lance flair</code> → <b><code>lens flare</code></b>；
-      <code>RM lighting</code> → <b><code>rim lighting</code></b>；
-      <code>SATELLITTING</code> → <b><code>side lighting</code></b>；
-      <code>CHEEROSCAR</code> → <b><code>chiaroscuro</code></b>；
-      <code>3light</code> → <b><code>backlight</code></b>；
-      <code>real flight</code> → <b><code>ray of light</code></b>；
-      <code>heart shadow</code> → <b><code>hard shadow</code></b>；
-      <code>settle shadow</code> → <b><code>subtle shadow</code></b>；
-      <code>strapped shadow</code> → <b><code>striped shadow</code></b>；
-      <code>depot sunlight</code> → <b><code>dappled sunlight</code></b>；
-      <code>repose</code> → <b><code>ripples</code></b>。
+  <div class="folio"><span>ANIMA 速查手册</span><span>04 / 05</span></div>
+</section>
+
+<!-- PAGE 5: CURRENT PROMPT SHEET (MARCH 7TH) -->
+<section class="leaf">
+  <div class="chapterline">
+    <span>05</span>
+    <h2>当前提示词</h2>
+    <small>MARCH 7TH · ENERGETIC</small>
+  </div>
+  <p class="subtitle">晴空天台、微斜镜头、举相机比耶眨眼——当前实测使用的完整配方。</p>
+
+  <div class="entry">
+    <div class="art">
+      <svg class="plate" width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="bg9" x2="1" y2="1"><stop stop-color="#284643"/><stop offset="1" stop-color="#122626"/></linearGradient></defs>
+        <rect width="256" height="256" fill="url(#bg9)"/>
+        <text x="128" y="28" fill="#b7cbc6" text-anchor="middle" font-size="10.5">PROMPT LAYERS</text>
+        <rect x="24" y="46" width="208" height="36" rx="3" fill="#3a2f28" stroke="#ffc483" stroke-width="1.5"/>
+        <text x="128" y="68" fill="#ffc483" text-anchor="middle" font-size="9.5">1. LoRA Trigger</text>
+        <rect x="24" y="92" width="208" height="36" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="128" y="114" fill="#99d9bd" text-anchor="middle" font-size="9.5">2. Quality + Character</text>
+        <rect x="24" y="138" width="208" height="36" rx="3" fill="#1d3534" stroke="#99d9bd" stroke-width="1.3"/>
+        <text x="128" y="160" fill="#99d9bd" text-anchor="middle" font-size="9.5">3. Pose + Camera + Sky</text>
+        <rect x="24" y="184" width="208" height="46" rx="3" fill="#23413f" stroke="#faf4df" stroke-width="1.4"/>
+        <text x="128" y="205" fill="#faf4df" text-anchor="middle" font-size="9.5">4. Natural Language</text>
+        <text x="128" y="220" fill="#b7cbc6" text-anchor="middle" font-size="8">space / action / light</text>
+      </svg>
+    </div>
+    <div class="copy">
+      <div class="tag-head">结构拆解</div>
+      <h3>四层写法，换画风只改第一层</h3>
+      <p class="desc">主体模板固定角色外貌、微斜动态镜头与晴空光线；跑不同画风时，只需把对应触发词放到最前面，下面正文保持不变即可公平对比。</p>
+      <div class="kw-row">
+        <span class="kw">768 × 1024</span>
+        <span class="kw">30 steps</span>
+        <span class="kw">CFG 4.0</span>
+        <span class="kw">euler / simple</span>
+      </div>
     </div>
   </div>
-  <div class="folio">ANIMA FIELD GUIDE · 03　 /　 LIGHTING &amp; SHADOWS</div>
+
+  <div class="wide">
+    <div class="plabel">正面提示词 · 主体模板（直接复制）</div>
+    <div class="pblock">masterpiece, very aesthetic, best quality, score_9, score_8, highres, newest, safe, 1girl, solo, march 7th (honkai: star rail), honkai: star rail, pink hair, short hair, gradient eyes, blue eyes, pink eyes, white shirt, black choker, blue ribbon, holding camera, camera, peace sign, wink, open mouth, bright smile, dynamic angle, dutch angle, wind, floating hair, blue sky, cumulonimbus, day, sunlight, lens flare, light particles, cowboy shot
+
+A dynamic cowboy shot with a slight Dutch angle of March 7th leaning playfully forward on the left-center side of a sunlit rooftop overlooking a bright coastal city, raising a cheerful peace sign with one hand while holding her compact camera with the other. She winks toward the viewer with a radiant open-mouthed smile as a lively breeze tosses her short pink hair, ribbons, and off-shoulder white blouse with black choker and blue ribbon. Crisp daytime sunlight illuminates her brightly with shimmering rim highlights, subtle lens flare, and drifting sparkles against a vivid blue sky filled with towering white summer clouds.</div>
+
+    <div class="plabel">负面提示词</div>
+    <div class="pblock neg">worst quality, low quality, score_1, score_2, score_3, artist name, watermark, blurry, jpeg artifacts, bad anatomy, bad hands, extra fingers, missing fingers, deformed hands, flat lighting, dark background, dull colors, gloomy</div>
+
+    <h4>本次实测前置触发词</h4>
+    <table>
+      <thead><tr><th style="width:20%">风格</th><th style="width:54%">放到正面提示词最前面</th><th style="width:12%">权重</th><th style="width:14%">效果偏向</th></tr></thead>
+      <tbody>
+        <tr><td class="cn-name">原底模对照</td><td class="cn-note">不加</td><td class="en">0.0</td><td class="cn-note">基准</td></tr>
+        <tr><td class="cn-name">米山舞风格</td><td class="en"><b>Yoneyama Mai Style, chromatic aberration,</b></td><td class="en">0.9</td><td class="cn-note">动感色散</td></tr>
+        <tr><td class="cn-name">Nai5 其三</td><td class="en"><b>@painterly cine, nuanced lighting transitions, moist glossy skin highlight,</b></td><td class="en">0.8</td><td class="cn-note">电影光影</td></tr>
+        <tr><td class="cn-name">ningen mame</td><td class="cn-note">无需触发词</td><td class="en">0.8</td><td class="cn-note">干净厚涂</td></tr>
+        <tr><td class="cn-name">firedotinc</td><td class="en"><b>@firedotinc-old,</b></td><td class="en">0.8</td><td class="cn-note">清爽赛璐璐</td></tr>
+      </tbody>
+    </table>
+    <div class="tip-box"><b>固定种子：</b>本次对照统一使用 <code>142857</code>，五张图构图与光线条件完全一致，只比较画风差异。</div>
+  </div>
+
+  <div class="folio"><span>ANIMA 速查手册</span><span>05 / 05</span></div>
 </section>
 
 </main>

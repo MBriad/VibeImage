@@ -16,7 +16,7 @@ AUTO_RM=0
 CHECK_ONLY=0
 LOGIN_ONLY=0
 SETUP_ANIMA=0
-ANIMA_PROFILE="${COLAB_ANIMA_PROFILE:-turbo}"
+ANIMA_PROFILE="${COLAB_ANIMA_PROFILE:-base}"
 GPU_SET=0
 HIGH_MEM_SET=0
 MAX_RETRIES="${COLAB_MAX_RETRIES:-10}"
@@ -28,7 +28,7 @@ Usage: colab_ssh_tunnel.sh [OPTIONS]
   --check              Preflight only (tools + Google HTTPS reachability, no GPU requested)
   --login              Run interactive `colab sessions` to save OAuth token to WSL keyring
   --setup-anima        Install ComfyUI v0.18.0 + Anima weights (~5.3 GB) and start on port (defaults to T4, Standard RAM)
-  --anima-profile P    Anima weight profile: turbo | base | aesthetic (default: turbo)
+  --anima-profile P    Anima weight profile: base | aesthetic | turbo (default: base)
   -s, --session NAME   Colab session name (default: anilab-moss, or anilab-anima with --setup-anima)
   -p, --port PORT      Local & remote port to forward (default: 8188)
   --gpu TYPE           GPU if session is auto-created (T4, L4, A100; default: L4, or T4 with --setup-anima)
@@ -213,7 +213,7 @@ if [[ ! -x "$PY" ]]; then
 fi
 python3 -m pip --python "$PY" install -q -r "${UI}/requirements.txt" huggingface_hub requests
 
-"$PY" - "$UI" "${ANILAB_ANIMA_PROFILE:-turbo}" <<'PYEOF'
+"$PY" - "$UI" "${ANILAB_ANIMA_PROFILE:-base}" <<'PYEOF'
 import sys, requests
 from pathlib import Path
 from huggingface_hub import hf_hub_download

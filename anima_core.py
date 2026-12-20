@@ -212,7 +212,7 @@ def compile_anima_hybrid(draft: dict[str, Any]) -> dict[str, Any]:
       - details: list[str] (appearance, clothing, pose, concise scene anchors)
       - natural_language: str (2-3 crisp sentences for framing, space, lighting, color)
       - complexity: simple | standard | complex (optional; default standard)
-      - profile: turbo | base (optional; default turbo)
+      - profile: base | aesthetic | turbo (optional; default base)
       - negative: str (optional)
     """
     framing_raw = str(draft.get("framing", "upper_body")).strip().lower()
@@ -222,7 +222,7 @@ def compile_anima_hybrid(draft: dict[str, Any]) -> dict[str, Any]:
     complexity = str(draft.get("complexity", "standard")).strip().lower()
     if complexity not in TARGET_TAG_RANGES:
         raise ValueError(f"Unsupported complexity: {complexity!r}")
-    profile_name = str(draft.get("profile", "turbo")).strip().lower()
+    profile_name = str(draft.get("profile", "base")).strip().lower()
     if profile_name not in PROFILES:
         raise ValueError(f"Unsupported profile: {profile_name!r}")
 
@@ -405,7 +405,7 @@ def build_comfy_graph(
     return graph
 
 
-def demo_rain_draft(profile: str = "turbo") -> dict[str, Any]:
+def demo_rain_draft(profile: str = "base") -> dict[str, Any]:
     """Rain swordswoman demo revised from critique: cohesive white street lamp + clean natural ear anatomy."""
     return {
         "profile": profile,
@@ -467,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("artists", help="List saved artist presets from anima_artists.json")
 
     p_demo = sub.add_parser("demo", help="Print the compiled fixed-direction rain swordswoman prompt")
-    p_demo.add_argument("--profile", choices=list(PROFILES), default="turbo")
+    p_demo.add_argument("--profile", choices=list(PROFILES), default="base")
     p_demo.add_argument("--artist", action="append", default=[], help="Artist preset id or @tag (repeatable)")
     p_demo.add_argument("--export-api", type=Path, help="Optional path to write ComfyUI API JSON")
     p_demo.add_argument("--seed", type=int, default=142857)
