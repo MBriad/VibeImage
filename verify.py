@@ -266,3 +266,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(list((root/'Finals').glob('*/final.json')))==3
     assert all(Image.open(x).size==(96,128) for x in (root/'Finals').glob('*/final.png'))
     print('PASS three model filters and 2x export')
+studio=nbformat.read('AniLab-Studio.ipynb',4)
+nbformat.validate(studio)
+with tempfile.TemporaryDirectory() as temp:
+    base=Path(temp)
+    batch=base/'runs'/'latest'
+    batch.mkdir(parents=True)
+    for n in range(1,5):
+        png=batch/f'{n:02}-seed-{n}.png'
+        Image.new('RGB',(48,64),(n,0,0)).save(png)
+        png.with_suffix('.json').write_text(json.dumps(dict(image=png.name,prompt='rain',seed=n)))
+    state=dict(display=lambda *_:None,batch_ready=batch,job={'count':4},save_to_drive=True)
+    exec(studio.cells[4].source.replace('number = 1','number = 3'),state)
+    state['root']=base/'AniLab'
+    exec(studio.cells[5].source,state)
+    final=next(base.glob('AniLab/Finals/*/final.png'))
+    assert Image.open(final).getpixel((0,0))==(3,0,0)
+    assert json.loads(final.with_suffix('.json').read_text())['generation']['seed']==3
+    print('PASS studio 3 of 4')
