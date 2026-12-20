@@ -15,6 +15,9 @@ MODE="forward"
 AUTO_RM=0
 CHECK_ONLY=0
 LOGIN_ONLY=0
+SETUP_ANIMA=0
+GPU_SET=0
+HIGH_MEM_SET=0
 MAX_RETRIES="${COLAB_MAX_RETRIES:-10}"
 RETRY_INTERVAL="${COLAB_RETRY_INTERVAL:-60}"
 
@@ -23,9 +26,10 @@ usage() {
 Usage: colab_ssh_tunnel.sh [OPTIONS]
   --check              Preflight only (tools + Google HTTPS reachability, no GPU requested)
   --login              Run interactive `colab sessions` to save OAuth token to WSL keyring
-  -s, --session NAME   Colab session name (default: anilab-moss)
+  --setup-anima        Install ComfyUI v0.18.0 + Anima weights (~5.6 GB) and start on port (defaults to T4, Standard RAM)
+  -s, --session NAME   Colab session name (default: anilab-moss, or anilab-anima with --setup-anima)
   -p, --port PORT      Local & remote port to forward (default: 8188)
-  --gpu TYPE           GPU if session is auto-created (T4, L4, A100; default: L4)
+  --gpu TYPE           GPU if session is auto-created (T4, L4, A100; default: L4, or T4 with --setup-anima)
   --retries N          Max allocation attempts on temporary 503/capacity errors (default: 10)
   --retry-interval S   Seconds to wait between allocation attempts (min 30, default: 60)
   --no-high-mem        Do not request high-RAM shape on auto-create
@@ -39,18 +43,26 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --check) CHECK_ONLY=1; shift ;;
     --login) LOGIN_ONLY=1; shift ;;
+    --setup-anima) SETUP_ANIMA=1; shift ;;
     -s|--session) SESSION="$2"; shift 2 ;;
     -p|--port) PORT="$2"; shift 2 ;;
-    --gpu) GPU="$2"; shift 2 ;;
+    --gpu) GPU="$2"; GPU_SET=1; shift 2 ;;
     --retries) MAX_RETRIES="$2"; shift 2 ;;
     --retry-interval) RETRY_INTERVAL="$2"; shift 2 ;;
-    --no-high-mem) HIGH_MEM=0; shift ;;
+    --no-high-mem) HIGH_MEM=0; HIGH_MEM_SET=1; shift ;;
     --shell) MODE="shell"; shift ;;
     --rm) AUTO_RM=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
   esac
 done
+
+# Default Anima setup to T4 Standard RAM so we don't fight for L4/A100
+if [[ $SETUP_ANIMA -eq 1 ]]; then
+  if [[ $GPU_SET -eq 0 && -z "${COLAB_GPU:-}" ]]; then GPU="T4"; fi
+  if [[ $HIGH_MEM_SET -eq 0 && -z "${COLAB_HIGH_MEM:-}" ]]; then HIGH_MEM=0; fi
+  if [[ "$SESSION" == "anilab-moss" && -z "${COLAB_SESSION:-}" ]]; then SESSION="anilab-anima"; fi
+fi
 
 # Configure WSL -> Windows host proxy when available (matches existing google-network.py)
 if [[ -z "${HTTPS_PROXY:-}" ]]; then
@@ -163,6 +175,101 @@ trap cleanup EXIT
 
 # 2) Attach via the official command shown in Colab Pro's "Connect over SSH" dialog
 PROXY_CMD="colab ssh --proxy-mode -s ${SESSION} -i ${KEY_PATH}"
+
+# 2.5) Optionally bootstrap ComfyUI v0.18.0 + Anima weights and launch on 127.0.0.1:$PORT
+if [[ $SETUP_ANIMA -eq 1 ]]; then
+  echo "Bootstrapping ComfyUI v0.18.0 + Anima on '$SESSION' (port $PORT)..."
+  ssh -i "$KEY_PATH" -o IdentitiesOnly=yes \
+    -o "ProxyCommand=${PROXY_CMD}" \
+    -o "StrictHostKeyChecking=no" \
+    -o "UserKnownHostsFile=/dev/null" \
+    -o "ConnectTimeout=120" \
+    -o "ServerAliveInterval=15" \
+    -o "ServerAliveCountMax=6" \
+    root@colab-runtime "ANILAB_PORT=${PORT} bash -s" <<'REMOTE_EOF'
+set -euo pipefail
+TAG="v0.18.0"
+BASE="/content/anilab-tunnel"
+UI="${BASE}/ComfyUI-${TAG}"
+PY="${BASE}/env/bin/python"
+LOG="${BASE}/comfyui.log"
+PORT="${ANILAB_PORT:-8188}"
+
+mkdir -p "$BASE"
+python3 -c 'import torch; assert torch.cuda.is_available(), "CUDA required"; print("Remote GPU:", torch.cuda.get_device_name(0))'
+
+if [[ ! -d "$UI" ]]; then
+  git clone --depth 1 --branch "$TAG" https://github.com/Comfy-Org/ComfyUI.git "$UI"
+fi
+if [[ ! -x "$PY" ]]; then
+  python3 -m venv --without-pip --system-site-packages "${BASE}/env"
+fi
+python3 -m pip --python "$PY" install -q -r "${UI}/requirements.txt" huggingface_hub requests
+
+"$PY" - "$UI" <<'PYEOF'
+import sys, requests
+from pathlib import Path
+from huggingface_hub import hf_hub_download
+
+ui = Path(sys.argv[1])
+info = requests.get("https://huggingface.co/api/models/circlestone-labs/Anima", timeout=45)
+info.raise_for_status()
+data = info.json()
+rev = data["sha"]
+names = [f["rfilename"] for f in data["siblings"]]
+defaults = {
+    "diffusion_models": "anima-turbo-v1.2b.safetensors",
+    "text_encoders": "qwen_3_06b_base.safetensors",
+    "vae": "qwen_image_vae.safetensors",
+}
+terms = {"diffusion_models": "turbo", "text_encoders": "qwen", "vae": "vae"}
+for folder, term in terms.items():
+    matches = [p.split("/")[-1] for p in names if p.startswith(f"split_files/{folder}/") and p.count("/") == 2 and p.endswith(".safetensors") and term in p.lower()]
+    if defaults[folder] in matches:
+        fname = defaults[folder]
+    elif len(matches) == 1:
+        fname = matches[0]
+    else:
+        raise ValueError(f"Unexpected weights in {folder}: {matches}")
+    target = ui / "models" / folder / fname
+    if target.exists():
+        print(f"Already ready: {folder}/{fname}")
+        continue
+    print(f"Downloading {folder}/{fname} (rev {rev[:8]})...")
+    cached = Path(hf_hub_download(repo_id="circlestone-labs/Anima", revision=rev, filename=f"split_files/{folder}/{fname}"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink() or target.exists():
+        target.unlink()
+    target.symlink_to(cached)
+    print(f"Linked: {target}")
+PYEOF
+
+if ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/system_stats', timeout=2)" >/dev/null 2>&1; then
+  cd "$UI"
+  nohup "$PY" main.py --listen 127.0.0.1 --port "$PORT" --disable-all-custom-nodes --disable-api-nodes --disable-auto-launch </dev/null >"$LOG" 2>&1 &
+  CPID=$!
+  echo "Waiting for ComfyUI (PID $CPID) on 127.0.0.1:${PORT}..."
+  for i in $(seq 1 120); do
+    if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/system_stats', timeout=2)" >/dev/null 2>&1; then
+      echo "READY: ComfyUI Anima listening on 127.0.0.1:${PORT}"
+      exit 0
+    fi
+    if ! kill -0 "$CPID" 2>/dev/null; then
+      echo "ComfyUI exited early:"
+      tail -n 40 "$LOG" || true
+      exit 1
+    fi
+    sleep 1
+  done
+  tail -n 40 "$LOG" || true
+  exit 1
+else
+  echo "READY: ComfyUI already listening on 127.0.0.1:${PORT}"
+fi
+REMOTE_EOF
+  # Give Colab's single-slot SSH bridge a moment to release the bootstrap session
+  sleep 4
+fi
 
 SSH_ARGS=(
   -i "$KEY_PATH"
