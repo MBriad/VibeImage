@@ -32,14 +32,18 @@ DEFAULT_QUALITY_TAGS = [
 
 DEFAULT_NEGATIVE_SHORT = (
     "worst quality, low quality, score_1, score_2, score_3, artist name, "
-    "watermark, blurry, jpeg artifacts, bad anatomy, bad hands"
+    "watermark, blurry, jpeg artifacts, bad anatomy, bad hands, deformed ear, missing earlobe, "
+    "harsh shadow line, sharp diagonal shadow, shadow band across face"
 )
 
 DEFAULT_NEGATIVE_FULL = (
     "worst quality, low quality, score_1, score_2, score_3, artist name,\n"
     "This image suffers from low resolution and poor quality, appearing pixelated, blurry, and full of compression or jpeg artifacts.\n"
     "The anatomy is incorrect, featuring bad proportions, bad perspective, and ugly, deformed body parts such as bad hands, bad feet, "
-    "fused or missing fingers, extra limbs, and twisted deformities. The image contains four fingers, six fingers, four toes, six toes.\n"
+    "deformed ears, missing earlobe, fused ear, fused or missing fingers, extra limbs, and twisted deformities. "
+    "The image contains four fingers, six fingers, four toes, six toes.\n"
+    "This image has harsh straight shadow lines, a sharp diagonal shadow band or spotlight slash across the head and face, "
+    "gobo or window-frame shadows, and an abrupt vertical wall edge right behind the character.\n"
     "This image contains watermarks, signatures, logos, or censorship bars like mosaics."
 )
 
@@ -189,7 +193,15 @@ def compile_anima_hybrid(draft: dict[str, Any]) -> dict[str, Any]:
     count_tags = list(draft.get("count", []))
     character_tags = list(draft.get("characters", []))
     series_tags = list(draft.get("series", []))
-    artist_tags = [a if a.strip().startswith("@") else f"@{a.strip()}" for a in draft.get("artists", []) if a.strip()]
+    artist_tags = []
+    for raw_artist in draft.get("artists", []):
+        a = raw_artist.strip()
+        if not a:
+            continue
+        if a.startswith("@") or (a.startswith("(") and "@" in a):
+            artist_tags.append(a)
+        else:
+            artist_tags.append(f"@{a}")
     detail_tags = list(draft.get("details", []))
 
     framing_tag = FRAMING_RULES[framing]["tag"]
@@ -341,18 +353,25 @@ def build_comfy_graph(
 
 
 def demo_rain_draft(profile: str = "turbo") -> dict[str, Any]:
-    """Fixed rain swordswoman demo aligned for looking_right (subject left, lamp right)."""
+    """Rain swordswoman demo revised from critique: cohesive white street lamp + clean natural ear anatomy."""
     return {
         "profile": profile,
         "complexity": "standard",
         "framing": "upper_body",
         "count": ["1girl", "solo"],
+        "artists": ["(@mishima kurone:1.2)", "(@dairi:0.7)"],
         "details": [
             "silver hair",
+            "wet hair",
+            "hair sidelocks",
             "blue eyes",
-            "earrings",
+            "visible ear",
+            "distinct earlobe",
+            "small stud earring",
             "black coat",
+            "wet clothes",
             "rain",
+            "water drops",
             "city lights",
             "tokyo",
             "night",
@@ -361,36 +380,70 @@ def demo_rain_draft(profile: str = "turbo") -> dict[str, Any]:
             "focused expression",
         ],
         "natural_language": (
-            "An upper-body side profile of an adult swordswoman occupies about two-thirds of the frame height on the left-center side, "
-            "gazing calmly toward the right edge. On the right side in the middle ground stands a glowing round amber street lamp, "
-            "while dark rain-slicked Tokyo storefronts recede into cool blue depth across the far background. "
-            "Fine rain streaks catch the amber key light along her face, damp hair, and coat collar, contrasting against cool blue shadows and softly blurred wet bokeh lights."
+            "An upper-body side profile of an adult swordswoman stands in an open rainy Tokyo street, occupying about two-thirds of the frame height on the left-center side and gazing calmly toward the right edge, "
+            "with damp slender sidelocks framing her temple and cheek just in front of her ear while leaving her naturally proportioned ear, clearly shaped earlobe, and tiny stud earring unobstructed. "
+            "She is visibly rain-soaked: darkened clumps of wet silver hair cling slightly to her forehead and neck, glistening raindrops bead on her eyelashes, cheek, jaw, and dangling hair tips, and water droplets darken and gleam across her black coat collar and shoulder. "
+            "Her face and hair receive soft, diffused, evenly wrapped warm lighting with smooth gradual falloff—no harsh shadow band or sharp light cut across her head, and gentle cool ambient fill keeps her back hair and ear naturally readable. "
+            "Further back on the right side in the distance sits a small, subdued, softly glowing white street lamp—strictly dimmer than her face and softened by rain haze—while open rain-slicked Tokyo storefronts recede into cool blue shadows and muted pale bokeh lights."
         ),
     }
+
+
+ARTISTS_FILE = Path(__file__).with_name("anima_artists.json")
+
+
+def load_artists(path: Path = ARTISTS_FILE) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return list(data.get("artists", []))
+
+
+def resolve_artist_tag(name: str, path: Path = ARTISTS_FILE) -> str:
+    key = name.strip().lstrip("@").lower()
+    for item in load_artists(path):
+        if item["id"].lower() == key or item["tag"].lstrip("@").lower() == key:
+            return item["tag"]
+    return name if name.strip().startswith("@") else f"@{name.strip()}"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Anima Hybrid prompt compiler & ComfyUI API graph builder")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
+    sub.add_parser("artists", help="List saved artist presets from anima_artists.json")
+
     p_demo = sub.add_parser("demo", help="Print the compiled fixed-direction rain swordswoman prompt")
     p_demo.add_argument("--profile", choices=list(PROFILES), default="turbo")
+    p_demo.add_argument("--artist", action="append", default=[], help="Artist preset id or @tag (repeatable)")
     p_demo.add_argument("--export-api", type=Path, help="Optional path to write ComfyUI API JSON")
     p_demo.add_argument("--seed", type=int, default=142857)
 
     p_build = sub.add_parser("build", help="Compile a draft JSON file and optionally export ComfyUI API JSON")
     p_build.add_argument("draft", type=Path)
+    p_build.add_argument("--artist", action="append", default=[], help="Extra artist preset id or @tag (repeatable)")
     p_build.add_argument("--export-api", type=Path)
     p_build.add_argument("--seed", type=int, default=142857)
     p_build.add_argument("--width", type=int, default=768)
     p_build.add_argument("--height", type=int, default=1024)
 
     args = parser.parse_args(argv)
+    if args.cmd == "artists":
+        items = load_artists()
+        print(f"Saved artists ({len(items)}):")
+        for i, a in enumerate(items, 1):
+            print(f"  {i:02d}. {a['id']:20s} -> {a['tag']:30s} ({a['posts']})")
+        return 0
     if args.cmd == "demo":
-        compiled = compile_anima_hybrid(demo_rain_draft(args.profile))
+        draft = demo_rain_draft(args.profile)
+        if args.artist:
+            draft["artists"] = [resolve_artist_tag(a) for a in args.artist]
+        compiled = compile_anima_hybrid(draft)
         width, height = 768, 1024
     else:
         raw = json.loads(args.draft.read_text(encoding="utf-8"))
+        if args.artist:
+            raw["artists"] = list(raw.get("artists", [])) + [resolve_artist_tag(a) for a in args.artist]
         compiled = compile_anima_hybrid(raw)
         width, height = args.width, args.height
 

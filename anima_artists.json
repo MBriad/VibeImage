@@ -1,0 +1,29 @@
+{
+  "source": "Anima Style Gallery (user favourites screenshot, 2026-12-20)",
+  "model_ref": "Anima 1.0 · release 20260425_anima_all_artists",
+  "count": 22,
+  "artists": [
+    { "id": "dairi", "tag": "@dairi", "posts": "16k" },
+    { "id": "nel-zel-formula", "tag": "@nel-zel formula", "posts": "9k" },
+    { "id": "kantoku", "tag": "@kantoku", "posts": "3k" },
+    { "id": "otohime", "tag": "@otohime (youngest princess)", "posts": "2k" },
+    { "id": "kotorai", "tag": "@kotorai", "posts": "2k" },
+    { "id": "sumiyao", "tag": "@sumiyao (amam)", "posts": "2k" },
+    { "id": "yuuhagi", "tag": "@yuuhagi (amaretto-no-natsu)", "posts": "2k" },
+    { "id": "nikorashi-ka", "tag": "@nikorashi-ka", "posts": "2k" },
+    { "id": "kame", "tag": "@kame (kamepan44231)", "posts": "1k" },
+    { "id": "katahira-masashi", "tag": "@katahira masashi", "posts": "1k" },
+    { "id": "misaki-kurehito", "tag": "@misaki kurehito", "posts": "1k" },
+    { "id": "isshiki", "tag": "@isshiki (ffmania7)", "posts": "1k" },
+    { "id": "mishima-kurone", "tag": "@mishima kurone", "posts": "1k" },
+    { "id": "ban", "tag": "@ban! (bansankan)", "posts": "1k" },
+    { "id": "kanduki-kamibukuro", "tag": "@kanduki kamibukuro", "posts": "1k" },
+    { "id": "kaisen-chuui", "tag": "@kaisen chuui", "posts": "1k" },
+    { "id": "yamane-masahiro", "tag": "@yamane masahiro", "posts": "1k" },
+    { "id": "chiri", "tag": "@chiri (atlanta)", "posts": "1k" },
+    { "id": "misumi", "tag": "@misumi (macaroni)", "posts": "1k" },
+    { "id": "6-yuchae", "tag": "@6 (yuchae)", "posts": "1k" },
+    { "id": "monety", "tag": "@monety", "posts": "954" },
+    { "id": "izawa", "tag": "@izawa (bhive003)", "posts": "922" }
+  ]
+}
