@@ -8,7 +8,7 @@
 <p>选择 Drive → AniLab → Generations。只在本页读取，新增图片后重新选择文件夹。点击图片放大。</p>
 <nav><input id="query" type="search" placeholder="搜索提示词、种子或批次" aria-label="搜索记录"><span id="status"></span></nav><section class="tools"><button id="stars">只看收藏</button><button id="compare">并排对比</button><button id="clear">清空选择</button><span id="note" role="status"></span></section><main></main>
 <template><article><img alt="生成结果" loading="lazy"><small></small><p></p><details><summary></summary><div></div></details><button>下载单张复用任务</button></article></template>
-<footer><p>复用：在新版 AniLab Notebook 第 1 步选择 upload，上传任务 JSON。复用提示词、比例、种子和步数；使用当前模型，不保证像素一致。</p></footer>
+<footer><p>复用：把下载的 JSON 放入 AniLab/Queue。Anima 使用 Anima Notebook，MOSS 和 Krea 使用 Models Notebook 并选对应模型。第 1 格选 queue。复用提示词、比例、种子和步数；使用当前模型，不保证像素一致。</p></footer>
 <script>
 const $=s=>document.querySelector(s), main=$('main');
 let rows=/*snapshot*/[], skipped=0;
@@ -57,10 +57,13 @@ function render(){
   get('summary').textContent=`Seed ${r.seed} · ${r.width} × ${r.height} · ${r.steps} 步`;
   get('div').textContent=[r.weights?.diffusion_models,r.revision,r.comfyui,r.gpu,r.sampler,r.scheduler,'CFG '+r.cfg].join(' · ');
   const ratio={'768x1024':'3:4','1024x1024':'1:1','1280x720':'16:9'}[`${r.width}x${r.height}`];
-  if(r.model && r.model!=='anima'){get('button').replaceWith('使用 Models Notebook · '+r.model)}else if(!ratio||!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>2**53-5||!Number.isInteger(r.steps)||r.steps<8||r.steps>12||r.prompt.length>3000){get('button').replaceWith('仅供查看');}
+  const model=r.model||'anima';
+  const validSteps=model==='anima'?Number.isInteger(r.steps)&&r.steps>=8&&r.steps<=12:
+    (model==='moss'&&r.steps===50)||(model==='krea2'&&r.steps===8);
+  if(!ratio||!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>2**53-5||!validSteps||r.prompt.length>3000){get('button').replaceWith('仅供查看');}
   else get('button').onclick=()=>{
-   const job={format:'anilab.t2i.v1',prompt:r.prompt,ratio,replay:{seed:r.seed,steps:r.steps}};
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(job,null,2)],{type:'application/json'}));a.download=`AniLab-${r.run}-${r.seed}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+   const job={format:'anilab.t2i.v1',model,prompt:r.prompt,ratio,replay:{seed:r.seed,steps:r.steps}};
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(job,null,2)],{type:'application/json'}));a.download=`${model==='anima'?'job':model}-${Date.now()}-${crypto.randomUUID()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   const bar=document.createElement('div'),star=document.createElement('button'),pick=document.createElement('button'),label=document.createElement('span');
   const saved=stars.has(identity(r)),slot=selected.indexOf(r);

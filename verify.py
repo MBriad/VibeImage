@@ -111,6 +111,23 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         page.select_option('#runner',key)
         page.evaluate("async()=>{await document.querySelector('#enqueue').onclick()}")
         multi[key]=json.loads(page.evaluate('window.written'))
+    with tempfile.TemporaryDirectory() as temp:
+        root=Path(temp)/'Generations'
+        for key in ('moss','krea2'):
+            folder=root/key
+            folder.mkdir(parents=True)
+            png=folder/'01-seed-732.png'
+            Image.new('RGB',(3,4)).save(png)
+            png.with_suffix('.json').write_text(json.dumps(dict(prompt='rain',model=key,image=png.name,seed=732,steps=multi[key]['replay']['steps'],width=768,height=1024)))
+        page.goto(Path('gallery.html').resolve().as_uri())
+        page.set_input_files('#folder',root)
+        page.wait_for_selector('article:nth-child(2)')
+        replays={}
+        for key in ('moss','krea2'):
+            page.fill('#query',key)
+            with page.expect_download() as dl:page.get_by_role('button',name='下载单张复用任务').click()
+            assert dl.value.suggested_filename.startswith(key+'-')
+            replays[key]=dl.value.path().read_bytes()
     browser.close()
     ctx={'display':print};exec(src[1].replace('from IPython.display import display',''),ctx);exec(src[3].split('if not job or globals')[0],ctx)
     with tempfile.TemporaryDirectory() as tmp:
@@ -144,7 +161,9 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         assert ctx['validate'](pair)==(pair['prompt'],'3:4')
         assert ctx['experiment_settings'](pair,(12,8,2))==(142857,10,4)
     assert ctx['experiment_settings'](replay_job,(12,8,2))==(555,9,1)
-    assert ctx['experiment_settings'](task,(12,8,2))==(12,8,2)
+    assert ctx['experiment_settings'](task,(12,8,2))==(142857,10,1)
+    legacy={k:v for k,v in task.items() if k not in ('model','replay')}
+    assert ctx['experiment_settings'](legacy,(12,8,2))==(12,8,2)
     print('PASS matching experiment settings and unchanged legacy defaults')
     def fixture(g):
         p=work/'fixture.png';Image.new('RGB',(1024,1024),(g['7']['inputs']['seed']%255,60,80)).save(p);return p
@@ -214,3 +233,11 @@ with tempfile.TemporaryDirectory() as tmp:
         assert task['model']==key and task['steps']==steps and task['prompt']=='queue check'
         assert file.name==key+'-1.json'
     print('PASS model selection, mixed queues and notebook syntax')
+
+with tempfile.TemporaryDirectory() as temp:
+    q=Path(temp)
+    for key,data in replays.items():
+        (q/(key+'-2.json')).write_bytes(data)
+        j,_=model_ctx['pick'](q,key)
+        assert (j['model'],j['seed'],j['prompt'],j['steps'])==(key,732,'rain',50 if key=='moss' else 8)
+    print('PASS gallery to model queue')
