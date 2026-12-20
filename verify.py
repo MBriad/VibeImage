@@ -241,3 +241,28 @@ with tempfile.TemporaryDirectory() as temp:
         j,_=model_ctx['pick'](q,key)
         assert (j['model'],j['seed'],j['prompt'],j['steps'])==(key,732,'rain',50 if key=='moss' else 8)
     print('PASS gallery to model queue')
+book=nbformat.read('AniLab-Finish.ipynb',4)
+nbformat.validate(book)
+for cell in book.cells: compile(cell.source,'finish','exec')
+finish={}
+exec(book.cells[0].source.split('from google.colab')[0],finish)
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    for i,key in enumerate(['anima','moss','krea2']):
+        d=root/'Generations'/str(i)
+        d.mkdir(parents=True)
+        p=d/'01-seed-1.png'
+        Image.new('RGB',(48,64),(i,1,2)).save(p)
+        meta=dict(image=p.name,seed=1)
+        if i:meta['model']=key
+        p.with_suffix('.json').write_text(json.dumps(meta))
+    picks,grid=finish['sheet'](root/'Generations','all',4)
+    assert len(picks)==3 and grid.size==(800,920)
+    for key in ('moss','krea2','anima'):
+        chosen,_=finish['sheet'](root/'Generations',key,4)
+        assert len(chosen)==1
+        finish.update(root=root,selected=chosen[0],picks=picks,display=lambda x:None)
+        exec(book.cells[2].source,finish)
+    assert len(list((root/'Finals').glob('*/final.json')))==3
+    assert all(Image.open(x).size==(96,128) for x in (root/'Finals').glob('*/final.png'))
+    print('PASS three model filters and 2x export')
