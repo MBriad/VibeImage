@@ -284,3 +284,27 @@ with tempfile.TemporaryDirectory() as temp:
     assert Image.open(final).getpixel((0,0))==(3,0,0)
     assert json.loads(final.with_suffix('.json').read_text())['generation']['seed']==3
     print('PASS studio 3 of 4')
+lora=nbformat.read('AniLab-LoRA.ipynb',4)
+nbformat.validate(lora)
+for cell in lora.cells[1:]:compile(cell.source,'lora','exec')
+ctx2={}
+exec(lora.cells[1].source.replace('from IPython.display import display',''),ctx2)
+exec(lora.cells[3].source.split('if not job or globals')[0],ctx2)
+ctx2.update(WEIGHTS={'diffusion_models':'model','text_encoders':'encoder','vae':'vae'},REV='fixture',active_style={'file':'test.safetensors','sha256':'fixture'})
+with tempfile.TemporaryDirectory() as td:
+    root=Path(td)
+    im=root/'sample.png'
+    Image.new('RGB',(64,64)).save(im)
+    for mode,values in [('compare',[0,.4,.7,1]),('fixed',[.7]*4),('off',[0]*4)]:
+        ctx2.update(style_mode=mode,levels=ctx2['plan'](mode,.7,4))
+        ctx2['render_batch'](dict(ctx2['job'],width=64,height=64),root/mode,lambda g:im,'test')
+        rows=[json.loads(p.read_text('utf8')) for p in sorted((root/mode).glob('*.json'))]
+        assert len(rows)==4
+        for i,(r,v) in enumerate(zip(rows,values)):
+            g=r['workflow'];sampler=g['7']['inputs']
+            assert sampler['seed']==r['seed']==142857+(0 if mode=='compare' else i)
+            assert sampler['model']==(['90',0] if v else ['1',0])
+            assert r['lora']['strength']==v
+            if v:assert g['90']['inputs']['strength_model']==v
+            else:assert '90' not in g
+print('PASS LoRA 12 records')
