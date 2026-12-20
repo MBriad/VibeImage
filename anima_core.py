@@ -79,6 +79,24 @@ PROFILES: dict[str, dict[str, Any]] = {
 }
 
 FRAMING_RULES: dict[str, dict[str, Any]] = {
+    "extreme_close_up": {
+        "tag": "extreme close-up",
+        "banned": {
+            "skirt", "pleated skirt", "pants", "shorts", "jeans", "dress", "coat", "jacket",
+            "shirt", "lower body", "thighs", "legs", "knees", "socks", "thighhighs", "stockings",
+            "pantyhose", "shoes", "boots", "heels", "loafers", "sneakers", "feet", "full body",
+            "cowboy shot", "upper body", "close-up", "standing", "walking", "running", "sitting",
+        },
+    },
+    "head_only": {
+        "tag": "head only",
+        "banned": {
+            "skirt", "pleated skirt", "pants", "shorts", "jeans", "dress", "coat", "jacket",
+            "shirt", "lower body", "thighs", "legs", "knees", "socks", "thighhighs", "stockings",
+            "pantyhose", "shoes", "boots", "heels", "loafers", "sneakers", "feet", "full body",
+            "cowboy shot", "upper body", "close-up", "extreme close-up", "standing", "walking", "running", "sitting",
+        },
+    },
     "close_up": {
         "tag": "close-up",
         "banned": {
@@ -106,8 +124,22 @@ FRAMING_RULES: dict[str, dict[str, Any]] = {
     },
     "full_body": {
         "tag": "full body",
-        "banned": {"close-up", "upper body", "cowboy shot"},
+        "banned": {"close-up", "extreme close-up", "head only", "upper body", "cowboy shot"},
     },
+    "wide_shot": {
+        "tag": "wide shot",
+        "banned": {"close-up", "extreme close-up", "head only"},
+    },
+}
+
+# Verified camera/composition tag catalog from BV18kKR69Eks (Anima V1 tutorial, ASR-corrected)
+CAMERA_CATALOG: dict[str, list[str]] = {
+    "vertical": [
+        "from above", "from directly above", "bird's-eye view", "high angle",
+        "from below", "from directly below", "low angle",
+    ],
+    "horizontal": ["profile", "from behind", "looking back"],
+    "special": ["dynamic angle", "dutch angle", "foreshortening", "fisheye"],
 }
 
 TARGET_TAG_RANGES: dict[str, tuple[int, int]] = {
@@ -117,6 +149,10 @@ TARGET_TAG_RANGES: dict[str, tuple[int, int]] = {
 }
 
 _FRAMING_ALIASES = {
+    "extreme close-up": "extreme_close_up",
+    "extreme_close_up": "extreme_close_up",
+    "head only": "head_only",
+    "head_only": "head_only",
     "close-up": "close_up",
     "close_up": "close_up",
     "closeup": "close_up",
@@ -126,6 +162,8 @@ _FRAMING_ALIASES = {
     "cowboy_shot": "cowboy_shot",
     "full body": "full_body",
     "full_body": "full_body",
+    "wide shot": "wide_shot",
+    "wide_shot": "wide_shot",
 }
 
 
@@ -274,6 +312,21 @@ def compile_anima_hybrid(draft: dict[str, Any]) -> dict[str, Any]:
     # 5. Sentence count check for Natural Language
     if complexity == "simple" and len(sentences) > 4:
         warnings.append(f"Natural language has {len(sentences)} sentences; upstream recommends 2-3 for simple scenes.")
+
+    # 6. Camera/composition guards distilled from BV18kKR69Eks (Anima V1 tutorial)
+    if "from behind" in norm_tags and "looking back" not in norm_tags:
+        face_hits = [t for t in ordered if re.search(r"\b(eyes?|smile|smiling|blush|expression|frown|open mouth|looking at viewer)\b", _norm(t))]
+        if face_hits:
+            warnings.append(
+                f"Back-view risk: 'from behind' without 'looking back' conflicts with face/eye tags {face_hits}; "
+                "remove them (including eye tags when using a character LoRA) so the character does not turn around."
+            )
+    if "fisheye" in norm_tags:
+        warnings.append("Lens caution: 'fisheye' often causes perspective distortion on Anima; use sparingly.")
+    if "bird's-eye view" in norm_tags and len(ordered) < 18:
+        warnings.append("Composition hint: 'bird's-eye view' works best when paired with explicit scene/environment tags.")
+    if "wide shot" in norm_tags and framing != "wide_shot":
+        warnings.append("Note: 'wide shot' shrinks the character to emphasize environment—keep it aligned with your chosen framing.")
 
     positive_prompt = ", ".join(ordered) + "\n\n" + nl
     return {
