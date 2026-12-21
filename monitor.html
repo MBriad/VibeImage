@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AniLab · 本地监测台 &amp; 后台 Colab 控制面</title>
+<style>
+  :root {
+    --bg: #14171c;
+    --panel: #1b2028;
+    --panel-2: #222934;
+    --border: #303947;
+    --text: #e8edf5;
+    --muted: #98a4b7;
+    --accent: #f06446;
+    --blue: #5aa9fa;
+    --green: #38c172;
+    --amber: #f5b942;
+    --red: #e55353;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 18px 20px 36px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { margin: 0; font: 700 22px/1.2 Georgia, serif; letter-spacing: 0.3px; }
+  .brand small { color: var(--accent); font-weight: 600; font-size: 13px; }
+  nav.links { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav.links a {
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+  }
+  nav.links a:hover { color: var(--text); border-color: var(--blue); }
+
+  /* Top Telemetry Bar */
+  .telemetry {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .stat-val {
+    font-size: 22px; font-weight: 700; margin-top: 6px;
+    font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .badge.ok { background: rgba(56,193,114,.14); color: #6be09a; border-color: rgba(56,193,114,.35); }
+  .badge.warn { background: rgba(245,185,66,.14); color: #ffd166; border-color: rgba(245,185,66,.35); }
+  .badge.err { background: rgba(229,83,83,.15); color: #ff8080; border-color: rgba(229,83,83,.38); }
+  .badge.muted { background: rgba(152,164,183,.12); color: var(--muted); border-color: var(--border); }
+  .bar { height: 7px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar > span { display: block; height: 100%; background: var(--blue); width: 0%; transition: width .25s ease; }
+
+  /* Quick Action Strip */
+  .actions-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px;
+  }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, a.btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 600 13px/1.2 inherit; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 7px; cursor: pointer; text-decoration: none;
+  }
+  button:hover:not(:disabled), a.btn:hover { border-color: var(--blue); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: #2660a4; border-color: #3f7ec9; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #2e70bd; }
+  .btn-open { background: rgba(56,193,114,.18); border-color: rgba(56,193,114,.55); color: #8af0b3; }
+  .btn-danger { background: rgba(229,83,83,.18); border-color: rgba(229,83,83,.55); color: #ff9c9c; }
+  .btn-danger:hover:not(:disabled) { background: rgba(229,83,83,.32); }
+  .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Main Split Grid */
+  .grid-main { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .section-title { margin: 0 0 12px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  label.field.full { grid-column: 1 / -1; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font: inherit;
+  }
+  textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .checks { display: flex; flex-direction: column; gap: 7px; margin: 12px 0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+  label.check input { width: 15px; height: 15px; accent-color: var(--accent); }
+  .notice {
+    font-size: 12px; padding: 8px 10px; border-radius: 6px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); margin: 10px 0;
+  }
+  .notice.ok { border-color: rgba(56,193,114,.35); color: #9ae6b4; }
+  pre.logbox {
+    margin: 12px 0 0; height: 270px; overflow: auto;
+    background: #0d1014; border: 1px solid var(--border); border-radius: 7px;
+    padding: 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #c7d2e0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* Right Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button[aria-selected=true] { background: #2660a4; border-color: #3f7ec9; color: #fff; }
+  .thumbs {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px; margin-bottom: 12px;
+  }
+  .thumb {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+    overflow: hidden; cursor: pointer; padding: 0; display: flex; flex-direction: column;
+  }
+  .thumb.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .thumb img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #0d1014; }
+  .thumb span { font-size: 11px; color: var(--muted); padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Diagnostic Metrics & 6x6 Grids */
+  .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .metric { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+  .metric .k { font-size: 11px; color: var(--muted); }
+  .metric .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .grids-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 10px; }
+  .lum-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 6px; }
+  .lum-cell {
+    aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font: 600 10.5px/1 ui-monospace, Consolas, monospace;
+  }
+  ul.hints { margin: 10px 0 0; padding-left: 18px; color: #ffd166; font-size: 13px; }
+  .status-msg { font-size: 12.5px; color: var(--amber); min-height: 18px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 980px) {
+    .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .telemetry { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>AniLab Monitor</h1>
+      <small>本地监测台 · 后台 Colab + NewBie UI</small>
+    </div>
+    <nav class="links">
+      <a href="index.html">工作台</a>
+      <a href="gallery.html">画廊</a>
+      <a href="lab.html">单句实验</a>
+      <a href="light.html">局部补光</a>
+      <a href="blind.html">双图盲评</a>
+    </nav>
+  </header>
+
+  <!-- Telemetry Cards -->
+  <section class="telemetry" aria-label="实时状态监测">
+    <div class="card">
+      <div class="stat-label">
+        <span>Colab 计费与余额</span>
+        <span id="billingBadge" class="badge muted">查询中</span>
+      </div>
+      <div class="stat-val">
+        <span id="usageRate">--</span>
+        <small style="font-size:13px;color:var(--muted)">CU/hr</small>
+      </div>
+      <div class="stat-sub">余额 <b id="balanceCu">--</b> CU · 活跃实例 <b id="activeCount">--</b></div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">
+        <span>ComfyUI 隧道 (127.0.0.1:8188)</span>
+        <span id="comfyBadge" class="badge muted">离线</span>
+      </div>
+      <div class="stat-val" style="font-size:18px" id="gpuName">未连接</div>
+      <div class="bar"><span id="vramBar"></span></div>
+      <div class="stat-sub" id="vramText">VRAM -- / -- GiB</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">
+        <span>NewBie 插件与 MOSS 画布</span>
+        <span id="newbieBadge" class="badge muted">等待连接</span>
+      </div>
+      <div class="stat-val" style="font-size:18px" id="newbieText">未检测</div>
+      <div class="stat-sub" id="comfyVer">ComfyUI 版本：--</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">
+        <span>推理队列</span>
+        <span id="queueBadge" class="badge muted">空闲</span>
+      </div>
+      <div class="stat-val">
+        <span id="qRun">0</span><small style="font-size:13px;color:var(--muted)">运行</small>
+        <span id="qPend">0</span><small style="font-size:13px;color:var(--muted)">排队</small>
+      </div>
+      <div class="stat-sub" id="sessionSummary">会话：无活跃实例</div>
+    </div>
+  </section>
+
+  <!-- Quick Control Bar -->
+  <section class="actions-bar">
+    <div class="btn-group">
+      <a id="openComfyBtn" class="btn btn-open" href="http://127.0.0.1:8188/" target="_blank" rel="noopener noreferrer">打开 ComfyUI + NewBie UI ↗</a>
+      <button id="refreshBtn" type="button">刷新状态</button>
+      <button id="freeBtn" type="button" title="调用 POST /free 卸载显存中的模型">清显存 (/free)</button>
+      <button id="interruptBtn" type="button" title="中止当前推理任务">中止出图</button>
+    </div>
+    <div class="btn-group">
+      <span id="actionMsg" class="status-msg" role="status"></span>
+      <button id="stopBtn" class="btn-danger" type="button">一键安全停机（3次重试 + 验 0.00/hr）</button>
+    </div>
+  </section>
+
+  <div class="grid-main">
+    <!-- Left Column: Background Colab Launcher & Live Logs -->
+    <section class="card">
+      <h2 class="section-title">
+        <span>后台 Colab 启动器</span>
+        <span id="tunnelBadge" class="badge muted">隧道未启动</span>
+      </h2>
+
+      <div class="form-grid">
+        <label class="field">
+          会话名 (Session)
+          <input id="cfgSession" type="text" value="anilab-anima" maxlength="40">
+        </label>
+        <label class="field">
+          GPU 规格
+          <select id="cfgGpu">
+            <option value="T4" selected>T4 (15 GiB · Anima 推荐)</option>
+            <option value="L4">L4 (22 GiB · MOSS / 编辑 / H3)</option>
+            <option value="A100">A100 (高峰易 503)</option>
+          </select>
+        </label>
+        <label class="field">
+          初始化模式
+          <select id="cfgMode">
+            <option value="anima" selected>ComfyUI + Anima 权重</option>
+            <option value="moss">ComfyUI + MOSS-Image INT8 权重 (推荐配 L4)</option>
+            <option value="comfy">仅 ComfyUI（不下载底模）</option>
+            <option value="tunnel_only">仅开 SSH 端口转发</option>
+          </select>
+        </label>
+        <label class="field">
+          Anima 权重档位
+          <select id="cfgProfile">
+            <option value="base" selected>base v1.0 (30步 / CFG 4.0)</option>
+            <option value="aesthetic">aesthetic v1.1 (30步)</option>
+            <option value="turbo">turbo v1.2b (10步 / 快速预览)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input id="cfgNewbie" type="checkbox" checked>
+          <span>安装 <b>ComfyUI-NewBie-LLM-Formatter</b>（启用节点 + MOSS Layout 画布）</span>
+        </label>
+        <label class="check">
+          <input id="cfgMossLoras" type="checkbox">
+          <span>在 Colab 端直下 <b>5 款 Civitai MOSS LoRA</b>（使用本机加密 Civitai Key）</span>
+        </label>
+        <label class="check">
+          <input id="cfgAutoRm" type="checkbox" checked>
+          <span>关闭隧道时自动 <code>colab stop</code> 防忘关扣费（<code>--rm</code>）</span>
+        </label>
+        <label class="check">
+          <input id="cfgHighMem" type="checkbox">
+          <span>请求 High-RAM 实例（L4/MOSS 建议勾选，T4 默认关闭）</span>
+        </label>
+      </div>
+
+      <div id="lpfNotice" class="notice">正在检测本地 LPF_config.json...</div>
+
+      <div class="btn-group">
+        <button id="startBtn" class="btn-primary" type="button">启动后台 Colab + SSH 隧道</button>
+        <button id="clearLogBtn" type="button">清空视图</button>
+      </div>
+
+      <pre id="logBox" class="logbox">等待启动后台 Colab 隧道（点击上方按钮后，这里实时显示分配 GPU、下载权重、安装 NewBie 与隧道状态）...</pre>
+    </section>
+
+    <!-- Right Column: ComfyUI Outputs + Zero-CU Diagnostics & Anima Compiler -->
+    <section class="card">
+      <div class="tabs" role="tablist">
+        <button id="tabDiag" type="button" role="tab" aria-selected="true">出图监测 &amp; 本地诊断 (0 CU)</button>
+        <button id="tabAnima" type="button" role="tab" aria-selected="false">Anima Hybrid 快捷编译自检</button>
+      </div>
+
+      <!-- Panel 1: Recent ComfyUI Outputs + Zero-CU Luminance/Diff Diagnostics -->
+      <div id="panelDiag">
+        <div class="section-title">
+          <span>ComfyUI 最近出图（点击载入诊断）</span>
+          <button id="refreshHistBtn" type="button">刷新出图</button>
+        </div>
+        <div id="thumbs" class="thumbs">
+          <div class="notice" style="grid-column:1/-1;margin:0">ComfyUI 连接后自动显示最近出图；也可直接在下方选择本机图片做 0 CU 诊断。</div>
+        </div>
+
+        <div class="form-grid" style="margin-top:8px">
+          <label class="field">
+            目标出图（本地文件，或点上方缩略图）
+            <input id="diagTargetFile" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <label class="field">
+            参考图（可选：计算 6×6 明度差与修改建议）
+            <input id="diagRefFile" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+        </div>
+        <div class="btn-group" style="margin-top:10px">
+          <button id="runDiagBtn" class="btn-accent" type="button">运行本地明度/色差诊断 (0 CU)</button>
+          <span id="diagTargetLabel" class="stat-sub" style="margin:0">未选择目标图</span>
+        </div>
+
+        <div id="diagResult" class="hidden">
+          <div id="diagMetrics" class="metrics"></div>
+          <div id="diagGrids" class="grids-row"></div>
+          <ul id="diagHints" class="hints"></ul>
+        </div>
+      </div>
+
+      <!-- Panel 2: Quick Anima Hybrid Compiler (anima_core.py) -->
+      <div id="panelAnima" class="hidden">
+        <div class="form-grid">
+          <label class="field">
+            景别 (Framing · 自动裁剪越界标签)
+            <select id="anFraming">
+              <option value="upper_body" selected>upper_body (半身)</option>
+              <option value="close_up">close_up (近景特写)</option>
+              <option value="cowboy_shot">cowboy_shot (七分身)</option>
+              <option value="full_body">full_body (全身)</option>
+              <option value="wide_shot">wide_shot (广角远景)</option>
+              <option value="head_only">head_only (头部特写)</option>
+            </select>
+          </label>
+          <label class="field">
+            权重档位
+            <select id="anProfile">
+              <option value="base" selected>base v1.0 (CFG 4.0)</option>
+              <option value="aesthetic">aesthetic v1.1 (CFG 4.0)</option>
+              <option value="turbo">turbo v1.2b (CFG 1.0)</option>
+            </select>
+          </label>
+          <label class="field full">
+            画师预设（从 anima_artists.json 快捷追加）
+            <select id="anArtistPick"><option value="">-- 选择画师追加到画师栏 --</option></select>
+          </label>
+          <label class="field full">
+            画师标签（支持加权如 (@mishima kurone:1.2), (@dairi:0.7)）
+            <input id="anArtists" type="text" value="(@mishima kurone:1.2), (@dairi:0.7)">
+          </label>
+          <label class="field full">
+            Hard Tags（逗号分隔：人数、发色瞳色、服装、动作、简洁场景锚点）
+            <textarea id="anDetails" rows="3">1girl, solo, silver hair, blue eyes, hair sidelocks, visible ear, distinct earlobe, small stud earring, black trench coat, wet hair, rain, looking right</textarea>
+          </label>
+          <label class="field full">
+            Natural Language（2-3 句：主体位置、朝向、主光与曝光、色彩主次）
+            <textarea id="anNl" rows="3">An adult silver-haired swordswoman stands on the left-center side of a midnight Tokyo street in gentle rain, glancing right toward a pale distant street lamp. Soft diffused cool moonlight and warm facial key light keep her profile and wet coat clearly readable against the dark background.</textarea>
+          </label>
+        </div>
+        <div class="btn-group" style="margin-top:10px">
+          <button id="compileAnimaBtn" class="btn-primary" type="button">编译并自检 (anima_core.py)</button>
+          <button id="copyAnimaBtn" type="button">复制正向提示词</button>
+        </div>
+        <div id="anWarnings" style="margin-top:10px"></div>
+        <label class="field full" style="margin-top:8px">
+          编译结果（可直接粘贴进 ComfyUI 或 NewBie 节点）
+          <textarea id="anOut" rows="6" readonly></textarea>
+        </label>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let logSeq = 0;
+let selectedComfyImage = null;
+let targetB64 = null;
+let refB64 = null;
+
+function setMsg(text, isErr = false) {
+  const el = $('actionMsg');
+  el.textContent = text;
+  el.style.color = isErr ? '#ff8080' : '#ffd166';
+}
+
+async function apiJson(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function renderColab(d) {
+  const rate = d.usage_rate;
+  const bal = d.balance_cu;
+  const act = d.active_assignments;
+  $('usageRate').textContent = rate === null || rate === undefined ? '--' : rate.toFixed(2);
+  $('balanceCu').textContent = bal === null || bal === undefined ? '--' : bal.toFixed(2);
+  $('activeCount').textContent = act === null || act === undefined ? '--' : String(act);
+
+  const b = $('billingBadge');
+  if (!d.ok && d.error) {
+    b.className = 'badge err'; b.textContent = 'CLI 异常';
+  } else if (d.verified_zero) {
+    b.className = 'badge ok'; b.textContent = '0.00/hr 安全';
+  } else if (rate > 0 || act > 0) {
+    b.className = 'badge warn'; b.textContent = '计费中';
+  } else {
+    b.className = 'badge muted'; b.textContent = '未知';
+  }
+
+  const sess = d.sessions || [];
+  $('sessionSummary').textContent = sess.length
+    ? '会话：' + sess.map(s => s.name).join(', ')
+    : '会话：无活跃实例';
+
+  const tb = $('tunnelBadge');
+  const running = d.tunnel && d.tunnel.running;
+  tb.className = running ? 'badge ok' : 'badge muted';
+  tb.textContent = running ? `运行中 (PID ${d.tunnel.pid})` : '隧道未启动';
+  $('startBtn').disabled = !!running;
+
+  const lpf = $('lpfNotice');
+  if (d.lpf_config_present) {
+    lpf.className = 'notice ok';
+    lpf.textContent = '✅ 已检测到本地 AniLab/LPF_config.json（已 gitignore），勾选 NewBie 启动时会自动安全同步到 Colab。';
+  } else {
+    lpf.className = 'notice';
+    lpf.textContent = 'ℹ️ 本地尚无 AniLab/LPF_config.json：首次启动将用默认示例配置；如需持久化 LLM API Key 和画风预设，把配置文件放到 AniLab/LPF_config.json 即可。';
+  }
+}
+
+function renderComfy(d) {
+  const cb = $('comfyBadge');
+  const nb = $('newbieBadge');
+  const qb = $('queueBadge');
+  if (!d.online) {
+    cb.className = 'badge muted'; cb.textContent = '离线';
+    $('gpuName').textContent = '未连接';
+    $('vramBar').style.width = '0%';
+    $('vramText').textContent = 'VRAM -- / -- GiB';
+    nb.className = 'badge muted'; nb.textContent = '等待连接';
+    $('newbieText').textContent = '未检测';
+    $('comfyVer').textContent = 'ComfyUI 版本：--';
+    qb.className = 'badge muted'; qb.textContent = '空闲';
+    $('qRun').textContent = '0'; $('qPend').textContent = '0';
+    return;
+  }
+  cb.className = 'badge ok'; cb.textContent = '在线';
+  $('openComfyBtn').href = d.url + '/';
+  $('gpuName').textContent = d.gpu_name || 'GPU';
+  $('vramBar').style.width = Math.min(100, d.vram_pct || 0) + '%';
+  $('vramBar').style.background = d.vram_pct > 85 ? 'var(--red)' : d.vram_pct > 65 ? 'var(--amber)' : 'var(--blue)';
+  $('vramText').textContent = `VRAM ${d.vram_used_gb} / ${d.vram_total_gb} GiB (${d.vram_pct}%)`;
+  $('comfyVer').textContent = `ComfyUI ${d.comfyui_version} · RAM 剩余 ${d.ram_free_gb} GiB`;
+
+  if (d.newbie_loaded && d.moss_layout_loaded) {
+    nb.className = 'badge ok'; nb.textContent = '全套就绪';
+    $('newbieText').textContent = 'NewBie + MOSS Layout';
+  } else if (d.newbie_loaded) {
+    nb.className = 'badge ok'; nb.textContent = 'Formatter 就绪';
+    $('newbieText').textContent = 'NewBie Formatter';
+  } else {
+    nb.className = 'badge warn'; nb.textContent = '原生模式';
+    $('newbieText').textContent = '未加载 NewBie 节点';
+  }
+
+  $('qRun').textContent = String(d.queue_running || 0);
+  $('qPend').textContent = String(d.queue_pending || 0);
+  if (d.queue_running > 0) {
+    qb.className = 'badge warn'; qb.textContent = '生图中';
+  } else if (d.queue_pending > 0) {
+    qb.className = 'badge warn'; qb.textContent = '排队中';
+  } else {
+    qb.className = 'badge ok'; qb.textContent = '就绪空闲';
+  }
+}
+
+async function pollColab(fresh = false) {
+  try {
+    renderColab(await apiJson('/api/colab/status' + (fresh ? '?fresh=1' : '')));
+  } catch (e) {
+    setMsg('Colab 状态查询失败: ' + e.message, true);
+  }
+}
+
+async function pollComfy() {
+  try {
+    const d = await apiJson('/api/comfy/status');
+    renderComfy(d);
+    if (d.online) pollHistory();
+  } catch (_) {}
+}
+
+async function pollLogs() {
+  try {
+    const d = await apiJson('/api/colab/logs?since=' + logSeq);
+    if (d.lines && d.lines.length) {
+      const box = $('logBox');
+      if (logSeq === 0) box.textContent = '';
+      box.textContent += d.lines.map(x => x.text).join('\n') + '\n';
+      box.scrollTop = box.scrollHeight;
+      logSeq = d.next_seq;
+    }
+  } catch (_) {}
+}
+
+async function pollHistory() {
+  try {
+    const d = await apiJson('/api/comfy/history?limit=12');
+    const wrap = $('thumbs');
+    if (!d.ok || !d.items.length) return;
+    wrap.innerHTML = '';
+    for (const item of d.items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'thumb' + (selectedComfyImage && selectedComfyImage.filename === item.filename ? ' active' : '');
+      btn.innerHTML = `<img src="${item.view_url}" alt="${item.filename}" loading="lazy"><span title="${item.filename}">${item.filename}</span>`;
+      btn.onclick = () => {
+        selectedComfyImage = item;
+        targetB64 = null;
+        $('diagTargetFile').value = '';
+        $('diagTargetLabel').textContent = '已选 ComfyUI 出图: ' + item.filename;
+        [...wrap.children].forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      wrap.appendChild(btn);
+    }
+  } catch (_) {}
+}
+
+$('cfgGpu').onchange = () => {
+  $('cfgHighMem').checked = $('cfgGpu').value !== 'T4';
+};
+
+$('startBtn').onclick = async () => {
+  setMsg('正在拉起后台 Colab 隧道...');
+  try {
+    logSeq = 0;
+    $('logBox').textContent = '';
+    const res = await apiJson('/api/colab/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session: $('cfgSession').value.trim(),
+        gpu: $('cfgGpu').value,
+        setup_mode: $('cfgMode').value,
+        anima_profile: $('cfgProfile').value,
+        with_newbie: $('cfgNewbie').checked,
+        with_moss_loras: $('cfgMossLoras').checked,
+        auto_rm: $('cfgAutoRm').checked,
+        high_mem: $('cfgHighMem').checked,
+      }),
+    });
+    setMsg(`已启动会话 ${res.session} (PID ${res.pid})，请在下方日志查看进度。`);
+    pollColab(false);
+    pollLogs();
+  } catch (e) {
+    setMsg('启动失败: ' + e.message, true);
+  }
+};
+
+$('stopBtn').onclick = async () => {
+  if (!confirm('确认停止后台 Colab GPU 实例并核验扣费归零？')) return;
+  setMsg('正在安全停机并核对 0.00/hr...');
+  $('stopBtn').disabled = true;
+  try {
+    const res = await apiJson('/api/colab/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: $('cfgSession').value.trim() }),
+    });
+    if (res.verified_zero) {
+      setMsg(`停机成功，已确认 0.00/hr（余额 ${res.balance_cu} CU）。`);
+    } else {
+      setMsg(`停机指令已执行，请确认当前费率 ${res.usage_rate}/hr，活跃实例 ${res.active_assignments}。`, true);
+    }
+    pollColab(true);
+    pollComfy();
+  } catch (e) {
+    setMsg('停机异常: ' + e.message, true);
+  } finally {
+    $('stopBtn').disabled = false;
+  }
+};
+
+$('freeBtn').onclick = async () => {
+  try {
+    const r = await apiJson('/api/comfy/free', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    setMsg(r.ok ? '已发送 /free 释放显存。' : '释放失败: HTTP ' + r.status, !r.ok);
+    pollComfy();
+  } catch (e) { setMsg('ComfyUI 未在线: ' + e.message, true); }
+};
+
+$('interruptBtn').onclick = async () => {
+  try {
+    const r = await apiJson('/api/comfy/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    setMsg(r.ok ? '已发送中止信号。' : '中止失败', !r.ok);
+  } catch (e) { setMsg('ComfyUI 未在线: ' + e.message, true); }
+};
+
+$('refreshBtn').onclick = () => { setMsg('正在刷新...'); pollColab(true); pollComfy(); setTimeout(() => setMsg(''), 1500); };
+$('refreshHistBtn').onclick = pollHistory;
+$('clearLogBtn').onclick = () => { $('logBox').textContent = ''; };
+
+/* Tabs */
+function setTab(which) {
+  const isDiag = which === 'diag';
+  $('tabDiag').setAttribute('aria-selected', String(isDiag));
+  $('tabAnima').setAttribute('aria-selected', String(!isDiag));
+  $('panelDiag').classList.toggle('hidden', !isDiag);
+  $('panelAnima').classList.toggle('hidden', isDiag);
+}
+$('tabDiag').onclick = () => setTab('diag');
+$('tabAnima').onclick = () => setTab('anima');
+
+/* File readers for Zero-CU diagnostics */
+function readFileB64(input, cb) {
+  const f = input.files && input.files[0];
+  if (!f) { cb(null, ''); return; }
+  const r = new FileReader();
+  r.onload = () => cb(r.result, f.name);
+  r.readAsDataURL(f);
+}
+$('diagTargetFile').onchange = () => readFileB64($('diagTargetFile'), (b64, name) => {
+  targetB64 = b64;
+  if (b64) { selectedComfyImage = null; $('diagTargetLabel').textContent = '已选本地图: ' + name; }
+});
+$('diagRefFile').onchange = () => readFileB64($('diagRefFile'), b64 => { refB64 = b64; });
+
+function renderGrid(title, grid, isDiff) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="stat-label"><span>${title}</span></div><div class="lum-grid"></div>`;
+  const g = wrap.querySelector('.lum-grid');
+  for (const row of grid) {
+    for (const val of row) {
+      const cell = document.createElement('div');
+      cell.className = 'lum-cell';
+      if (isDiff) {
+        const mag = Math.min(1, Math.abs(val) / 0.35);
+        cell.style.background = val >= 0
+          ? `rgba(240,100,70,${(0.15 + mag * 0.75).toFixed(2)})`
+          : `rgba(90,169,250,${(0.15 + mag * 0.75).toFixed(2)})`;
+        cell.style.color = '#fff';
+        cell.textContent = (val >= 0 ? '+' : '') + val.toFixed(2);
+      } else {
+        const lum = Math.round(Math.max(0, Math.min(1, val)) * 255);
+        cell.style.background = `rgb(${lum},${lum},${lum})`;
+        cell.style.color = lum > 140 ? '#111' : '#f5f5f5';
+        cell.textContent = val.toFixed(2);
+      }
+      g.appendChild(cell);
+    }
+  }
+  return wrap;
+}
+
+$('runDiagBtn').onclick = async () => {
+  if (!targetB64 && !selectedComfyImage) {
+    setMsg('请先点击一张 ComfyUI 出图，或选择一张本地目标图。', true);
+    return;
+  }
+  $('runDiagBtn').disabled = true;
+  setMsg('正在本机运行 0 CU 明度与色差诊断...');
+  try {
+    const body = {};
+    if (targetB64) body.image_b64 = targetB64;
+    else body.image_comfy = selectedComfyImage;
+    if (refB64) body.reference_b64 = refB64;
+
+    const d = await apiJson('/api/diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const m = d.image;
+    const cards = [
+      ['平均明度 mean', m.mean.toFixed(3)],
+      ['暗部占比 (<.25)', (m.dark * 100).toFixed(1) + '%'],
+      ['亮部占比 (>.75)', (m.bright * 100).toFixed(1) + '%'],
+      ['近白过曝 (>.92)', (m.nw * 100).toFixed(1) + '%'],
+      ['平均饱和度 sat', m.sat.toFixed(3)],
+    ];
+    $('diagMetrics').innerHTML = cards.map(([k, v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+    const grids = $('diagGrids');
+    grids.innerHTML = '';
+    grids.appendChild(renderGrid(`出图 6×6 明度网格 (${m.width}×${m.height})`, m.grid6x6, false));
+    if (d.diff) {
+      grids.appendChild(renderGrid('出图 − 参考图 6×6 差值 (红偏亮 / 蓝偏暗)', d.diff.grid6x6, true));
+      $('diagHints').innerHTML = d.diff.hints.map(h => `<li>${h}</li>`).join('');
+    } else {
+      $('diagHints').innerHTML = '<li>已输出单图实测数值；上传参考图后可生成 6×6 差值热图与逐项修改建议。</li>';
+    }
+    $('diagResult').classList.remove('hidden');
+    setMsg('本地诊断完成（0 CU）。');
+  } catch (e) {
+    setMsg('诊断失败: ' + e.message, true);
+  } finally {
+    $('runDiagBtn').disabled = false;
+  }
+};
+
+/* Anima Hybrid Compiler */
+async function loadArtists() {
+  try {
+    const d = await apiJson('/api/anima/artists');
+    const sel = $('anArtistPick');
+    const list = Array.isArray(d.artists) ? d.artists : (d.artists && d.artists.artists ? d.artists.artists : []);
+    for (const a of list) {
+      const tag = typeof a === 'string' ? a : (a.tag || a.name || '');
+      const label = typeof a === 'string' ? a : `${a.id || ''} ${tag} ${a.notes || a.style || ''}`.trim();
+      if (tag) sel.add(new Option(label, tag));
+    }
+  } catch (_) {}
+}
+$('anArtistPick').onchange = () => {
+  const tag = $('anArtistPick').value;
+  if (!tag) return;
+  const cur = $('anArtists').value.trim();
+  $('anArtists').value = cur ? `${cur}, ${tag}` : tag;
+  $('anArtistPick').value = '';
+};
+
+$('compileAnimaBtn').onclick = async () => {
+  try {
+    const rawDetails = $('anDetails').value.split(',').map(s => s.trim()).filter(Boolean);
+    const rawArtists = $('anArtists').value.split(',').map(s => s.trim()).filter(Boolean);
+    const d = await apiJson('/api/anima/compile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        framing: $('anFraming').value,
+        profile: $('anProfile').value,
+        artists: rawArtists,
+        details: rawDetails,
+        natural_language: $('anNl').value.trim(),
+      }),
+    });
+    const c = d.compiled;
+    $('anOut').value = c.positive_prompt;
+    const warns = [];
+    if (c.culled_tags && c.culled_tags.length) warns.push(`已按景别自动裁剪越界标签: ${c.culled_tags.join(', ')}`);
+    for (const w of (c.warnings || [])) warns.push(w);
+    $('anWarnings').innerHTML = warns.length
+      ? `<div class="notice" style="color:#ffd166;border-color:rgba(245,185,66,.4)">${warns.map(w => `<div>⚠ ${w}</div>`).join('')}</div>`
+      : `<div class="notice ok">✅ 编译通过（共 ${c.tag_count} 个 Hard Tags，无冲突告警）。</div>`;
+  } catch (e) {
+    setMsg('编译失败: ' + e.message, true);
+  }
+};
+
+$('copyAnimaBtn').onclick = async () => {
+  const txt = $('anOut').value.trim();
+  if (!txt) return;
+  try { await navigator.clipboard.writeText(txt); setMsg('已复制 Anima Hybrid 提示词。'); }
+  catch { $('anOut').select(); setMsg('已选中文本，请按 Ctrl+C 复制。'); }
+};
+
+/* Init & Polling Loops */
+loadArtists();
+pollColab(true);
+pollComfy();
+setInterval(() => pollColab(false), 15000);
+setInterval(pollComfy, 4000);
+setInterval(pollLogs, 1500);
+</script>
+</body>
+</html>

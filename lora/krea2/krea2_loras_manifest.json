@@ -1,0 +1,78 @@
+{
+  "source": "Bilibili Krea 2 Anime Workflow Breakdown (01 PULSE ATTRACTOR & 07 CRYSTALLINE UNFOLDING)",
+  "notes": "5 of 6 LoRAs matched exact Civitai filenames & training step counts. 'light 2000' was not publicly indexed under that exact filename on Civitai/HF, so 'Light Slider - Krea2' (id=2764018) is included as a verified Krea 2 lighting drop-in.",
+  "loras": [
+    {
+      "slot": "01",
+      "video_name": "si_(wooupp)",
+      "file": "01_krea2_si_wooupp_2500.safetensors",
+      "civitai_model_id": 2767709,
+      "civitai_version_id": 3115551,
+      "file_id": 2995780,
+      "strength_pulse": 0.60,
+      "strength_crystal": 0.60,
+      "trigger_words": [],
+      "role": "Primary anime linework & clean facial styling"
+    },
+    {
+      "slot": "02",
+      "video_name": "z3zz4-k2-4 5000",
+      "file": "02_krea2_z3zz4_k2_4_st5000.safetensors",
+      "civitai_model_id": 2771337,
+      "civitai_version_id": 3120222,
+      "file_id": 3000533,
+      "strength_pulse": 0.55,
+      "strength_crystal": 0.80,
+      "trigger_words": [],
+      "role": "Graphic structure, avant-garde anime silhouette & flow density"
+    },
+    {
+      "slot": "03",
+      "video_name": "KREA_MIDJ_1",
+      "file": "03_krea2_KREA_MIDJ_1.safetensors",
+      "civitai_model_id": 2751419,
+      "civitai_version_id": 3095398,
+      "file_id": 2974963,
+      "strength_pulse": 0.50,
+      "strength_crystal": 0.50,
+      "trigger_words": [],
+      "role": "Midjourney-like commercial composition & atmospheric polish"
+    },
+    {
+      "slot": "04",
+      "video_name": "wlop 4000",
+      "file": "04_krea2_wlop_st4000.safetensors",
+      "civitai_model_id": 2637182,
+      "civitai_version_id": 3144730,
+      "file_id": 3025107,
+      "strength_pulse": 0.40,
+      "strength_crystal": 0.40,
+      "trigger_words": ["w10p"],
+      "role": "Painterly luminance, silk sheen & ethereal edge bloom"
+    },
+    {
+      "slot": "05",
+      "video_name": "light 2000 (Civitai drop-in: Light Slider - Krea2)",
+      "file": "05_krea2_light_slider_loraholic.safetensors",
+      "civitai_model_id": 2764018,
+      "civitai_version_id": 3110877,
+      "file_id": 2990910,
+      "strength_pulse": 0.40,
+      "strength_crystal": 0.40,
+      "trigger_words": [],
+      "role": "Controlled directional lighting & highlight separation (verified drop-in)"
+    },
+    {
+      "slot": "06",
+      "video_name": "Krea2Rella 8000",
+      "file": "06_krea2_Rella_st8000.safetensors",
+      "civitai_model_id": 2752705,
+      "civitai_version_id": 3096998,
+      "file_id": 2976590,
+      "strength_pulse": 0.40,
+      "strength_crystal": 0.40,
+      "trigger_words": [],
+      "role": "Delicate color layering, translucent ribbons & fine illustration finish"
+    }
+  ]
+}

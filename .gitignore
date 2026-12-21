@@ -6,6 +6,7 @@
 *.pem
 credentials*.json
 secrets*.json
+LPF_config.json
 *.safetensors
 *.ckpt
 *.zip

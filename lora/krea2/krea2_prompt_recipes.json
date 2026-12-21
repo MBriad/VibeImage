@@ -1,0 +1,63 @@
+{
+  "recipes": [
+    {
+      "id": "01_pulse_attractor",
+      "title_cn": "星轨流形",
+      "title_en": "PULSE ATTRACTOR",
+      "base_model": "Krea 2 Turbo FP8 / INT8",
+      "resolution": [1920, 1080],
+      "stage1": {"sampler": "er_sde", "scheduler": "simple", "steps": 12, "cfg": 1.0, "negative": "ConditioningZeroOut"},
+      "stage2": null,
+      "trigger": "w10p",
+      "seed": 834391140638803,
+      "loras": [
+        {"name": "si_(wooupp)", "strength": 0.60},
+        {"name": "z3zz4-k2-4 5000", "strength": 0.55},
+        {"name": "KREA_MIDJ_1", "strength": 0.50},
+        {"name": "wlop 4000", "strength": 0.40},
+        {"name": "light 2000", "strength": 0.40},
+        {"name": "Krea2Rella 8000", "strength": 0.40}
+      ],
+      "blocks": {
+        "01_subject_pose": "Create a wide 16:9 cinematic data-art poster featuring Hatsune Miku as the only humanoid character. Position her slightly right of center in a waist-up three-quarter pose, occupying roughly one third of the image. Keep a broad area of quiet midnight-black negative space across the upper-left and far-left regions. Her face is fully visible inside a narrow clean halo, while her long twin tails curve outward and merge visually with the surrounding flow field.",
+        "02_sankey_flow": "Build the main composition as a radial energy network inspired by an artistic Sankey diagram, orbital mechanics, particle-flow visualization, and audiovisual motion graphics. Establish an invisible attractor near the character's upper torso. Let several broad translucent streams enter from the left and lower-left edges, curve around the head without touching the face, converge near the shoulders and hands, then divide into finer branches that expand toward the right edge.",
+        "03_color_stream": "Use deep black and midnight navy as the dominant field. Render the principal streams in electric cyan, luminous azure, ultraviolet violet, and white-hot highlights, with restrained magenta and tiny lime-yellow node accents. Each stream has a soft transparent interior, a sharper particle-lined edge, and visible changes in width as it divides or merges. Particles follow smooth arcs and spiral trajectories rather than random explosions.",
+        "04_orbital_nodes": "Surround the character with incomplete concentric rings, dotted orbital paths, circular nodes, fine vector lines, transparent halos, and sparse calibration marks. Use large nodes only at major visual junctions and keep smaller technical details subordinate. Allow selected particles and contour lines to pass through the lower costume and outer hair as a transparent data mask, while the face, eyes, hands, neck, and central silhouette remain solid, sharp, and unobstructed.",
+        "05_glow_hierarchy": "Use controlled additive glow, directional particle trails, subtle atmospheric blue haze, and precise rim light. The brightest convergence occurs near the character; the outer edges gradually become darker, thinner, and quieter. Maintain a clear hierarchy: face first, major flow bands second, circular nodes third, micro-details last.",
+        "06_clean_guardrails": "Keep the design completely free of readable text. Use abstract lines, blank bars, dots, rings, and geometric panels instead of letters or interface labels. Present one anatomically coherent character with a clean face, naturally connected limbs, and five distinct fingers on each visible hand. Keep energy channels separated from facial features and prevent particles from turning into extra eyes, hands, limbs, or figures. Retain deep clean blacks, controlled neon saturation, sharp principal contours, and smooth transparency. Exclude random smoke, uncontrolled lens flare, chaotic explosions, muddy gradients, duplicate characters, pseudo-text, logos, signatures, watermarks, and indiscriminate detail covering the entire frame. Premium futuristic game key visual, poetic computational flow, dark electronic atmosphere, elegant scientific abstraction, immersive audiovisual energy."
+      }
+    },
+    {
+      "id": "07_crystalline_unfolding",
+      "title_cn": "晶羽解构舞台",
+      "title_en": "CRYSTALLINE UNFOLDING",
+      "base_model": "Krea 2 Turbo FP8 / INT8",
+      "resolution": [2304, 1304],
+      "stage1": {"width": 1920, "height": 1088, "sampler": "er_sde", "scheduler": "simple", "steps": 12, "cfg": 1.0, "negative": "explicit anti-3D negative"},
+      "stage2": {"scale": 1.2, "sampler": "euler", "steps": 8, "denoise": 0.4},
+      "trigger": "w10p",
+      "seed": 979658581156559,
+      "loras": [
+        {"name": "z3zz4-k2-4 5000", "strength": 0.80},
+        {"name": "si_(wooupp)", "strength": 0.60},
+        {"name": "KREA_MIDJ_1", "strength": 0.50},
+        {"name": "wlop 4000", "strength": 0.40},
+        {"name": "light 2000", "strength": 0.40},
+        {"name": "Krea2Rella 8000", "strength": 0.40}
+      ],
+      "blocks": {
+        "01_stage": "Create a wide 16:9 avant-garde anime fashion key visual featuring one young adult woman as the only character. Present her as an elegant futuristic muse moving through an abstract architectural stage filled with detached crystalline feather structures, fractured glass planes and directional graphic energy.",
+        "02_muse_spec": "She has waist-length, perfectly straight silky white hair falling in long clean sections, luminous golden eyes, a slender graceful body, a flat chest and a light, airy but completely opaque white spaghetti-strap dress with a modest neckline. Place exactly one small black double-bar hair clip, made from two short parallel horizontal bars resembling an equals sign, on her left temple. Preserve this character design without converting her into another established character or changing her clothing.",
+        "03_walking_profile": "Position her slightly right of center in a full-body side-profile walking pose. Her body faces toward the right while her head turns subtly back toward the viewer, keeping one golden eye and the black double-bar hair clip clearly visible. Let one arm rest naturally near the waist and the other extend slightly behind her to reinforce the direction of movement. Her posture should be poised, weightless and fashion-editorial rather than combative.",
+        "04_crystal_plumes": "Keep the simple white dress visible as the central clothing layer. Around it, construct a separate system of translucent crystalline feather panels, sharp blue-black facets, narrow metallic fins and fragmented glass ribbons. These structures may radiate from behind the waist, shoulders and lower body, but they must remain detached accessories and environmental forms rather than literal biological wings.",
+        "05_diagonal_flow": "Create the impression that the surrounding structure is unfolding as she walks. Large angular feather panels should fan diagonally from the lower center toward the right edge. Smaller fragments break into thin strips, transparent pixels and pointed glass slivers. Several long cobalt and black motion trails extend behind her toward the left, establishing a strong directional flow.",
+        "06_ribbon_hair": "Her white hair should stream backward in several long, straight ribbon-like sections. Every section must remain sleek and predominantly straight, with no curls, waves, twin tails or ponytails. Use graphite shadows, cobalt edge light and small cyan reflections to separate the white hair from the pale background.",
+        "07_pearl_space": "Build a bright abstract architectural environment from pearl-white planes, cool gray spatial frames, distant vertical structures and fractured translucent screens. Avoid a recognizable city or interior. Let the center remain relatively clear while the greatest visual density gathers around the lower dress, the trailing crystalline structure and the far-right edge.",
+        "08_cobalt_palette": "Use a restrained palette of pearl white, silver gray, deep cobalt, electric blue, graphite black and tiny cyan highlights. Add only a few muted crimson accents near the distant fragments for visual tension. Do not use a full rainbow palette.",
+        "09_diffused_light": "Illuminate the woman with strong diffused white light from the upper left, a cool cobalt rim along the rear silhouette and controlled glass reflections from below. Keep the face softly illuminated and anatomically clean. Add small sparkling highlights only to selected crystal edges rather than filling the image with glitter.",
+        "10_synthesis": "Combine refined anime illustration, futuristic haute couture, crystalline sculpture, mechanical origami, fragmented graphic design and premium game-promotion artwork. The final image should feel fast, elegant, expensive and architecturally precise, with the woman remaining the unmistakable emotional center.",
+        "11_guardrails": "Do not add another character. Do not include readable text, logos, signatures or watermarks. Do not turn the detached structures into actual animal wings attached to her body. Do not change the golden eyes, straight white hair, left-side black double-bar clip, flat chest or white spaghetti-strap dress. Avoid colored hair, blue eyes, twin tails, curls, excessive armor, transparent clothing, cleavage and oversized breasts."
+      }
+    }
+  ]
+}

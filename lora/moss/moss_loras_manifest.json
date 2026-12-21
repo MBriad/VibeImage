@@ -1,0 +1,86 @@
+{
+  "source": "Luxvanyu (prompt-craft) Bilibili ComfyUI MOSS LoRA stack (2026-11-21)",
+  "notes": "Civitai requires an authenticated API token (?token=...) to download .safetensors weights. Run download_moss_loras.ps1 with CIVITAI_API_KEY set, or download via the web links into AniLab/lora/moss/.",
+  "loras": [
+    {
+      "file": "01_moss_detail_tweaker_sft_v1.safetensors",
+      "name": "Moss detail tweaker (context detail sft v1)",
+      "model_id": 3007815,
+      "version_id": 3429070,
+      "recommended_strength": 0.60,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3007815?modelVersionId=3429070",
+      "download_url": "https://civitai.com/api/download/models/3429070"
+    },
+    {
+      "file": "01b_moss_detail_tweaker_base_v1.safetensors",
+      "name": "Moss detail tweaker (context detail base v1)",
+      "model_id": 3007815,
+      "version_id": 3412961,
+      "recommended_strength": 0.60,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3007815?modelVersionId=3412961",
+      "download_url": "https://civitai.com/api/download/models/3412961"
+    },
+    {
+      "file": "02_moss_quality_textslider_sft.safetensors",
+      "name": "Moss Quality Enhance Textslider (sft)",
+      "model_id": 3008688,
+      "version_id": 3429014,
+      "recommended_strength": 0.40,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3008688?modelVersionId=3429014",
+      "download_url": "https://civitai.com/api/download/models/3429014"
+    },
+    {
+      "file": "02b_moss_quality_textslider_base.safetensors",
+      "name": "Moss Quality Enhance Textslider (base)",
+      "model_id": 3008688,
+      "version_id": 3414043,
+      "recommended_strength": 0.40,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3008688?modelVersionId=3414043",
+      "download_url": "https://civitai.com/api/download/models/3414043"
+    },
+    {
+      "file": "03_moss_nai5_q5_softglow_v2.safetensors",
+      "name": "Moss/Anima-style/光影-梦幻柔光（nai5其五 Moss-base-V2.0）",
+      "model_id": 3006622,
+      "version_id": 3509469,
+      "recommended_strength": 0.20,
+      "trigger_words": ["@softglow_anime"],
+      "page_url": "https://civitai.com/models/3006622?modelVersionId=3509469",
+      "download_url": "https://civitai.com/api/download/models/3509469"
+    },
+    {
+      "file": "04_moss_nai5_q3_painterly_v1.safetensors",
+      "name": "Moss/Anima-油画湿润厚涂二次元（nai5其三 Moss-base-V1.0）",
+      "model_id": 3001542,
+      "version_id": 3437536,
+      "recommended_strength": 0.20,
+      "trigger_words": ["@painterly cine"],
+      "page_url": "https://civitai.com/models/3001542?modelVersionId=3437536",
+      "download_url": "https://civitai.com/api/download/models/3437536"
+    },
+    {
+      "file": "05_moss_lzzyhale_v1.1.safetensors",
+      "name": "[Moss/Krea2]LzzyHale style (moss v1.1)",
+      "model_id": 3045511,
+      "version_id": 3470288,
+      "recommended_strength": 0.90,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3045511?modelVersionId=3470288",
+      "download_url": "https://civitai.com/api/download/models/3470288"
+    },
+    {
+      "file": "05b_moss_lzzyhale_base_v2_preview.safetensors",
+      "name": "[Moss/Krea2]LzzyHale style (moss base v2 Preview)",
+      "model_id": 3045511,
+      "version_id": 3522972,
+      "recommended_strength": 0.90,
+      "trigger_words": [],
+      "page_url": "https://civitai.com/models/3045511?modelVersionId=3522972",
+      "download_url": "https://civitai.com/api/download/models/3522972"
+    }
+  ]
+}
