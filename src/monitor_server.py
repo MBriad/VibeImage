@@ -30,9 +30,12 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
-ROOT = Path(__file__).resolve().parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+SRC_DIR = Path(__file__).resolve().parent
+ROOT = SRC_DIR.parent
+WEB_DIR = ROOT / "web"
+DATA_DIR = ROOT / "data"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
 import anima_core
 
@@ -43,7 +46,7 @@ PUBLIC_FILES = {
     "lab.html",
     "light.html",
     "blind.html",
-    "rain.svg",
+    "assets/rain.svg",
     "vocabulary.js",
 }
 
@@ -712,15 +715,15 @@ def make_handler(state: MonitorState) -> type[BaseHTTPRequestHandler]:
                 self.wfile.write(body)
                 return
             if path == "/api/anima/artists":
-                artists_file = ROOT / "anima_artists.json"
+                artists_file = DATA_DIR / "anima_artists.json"
                 data = json.loads(artists_file.read_text("utf-8")) if artists_file.exists() else {}
-                loras = sorted(p.name for p in (ROOT / "lora").glob("*.safetensors")) if (ROOT / "lora").exists() else []
+                loras = sorted(p.name for p in (DATA_DIR / "lora").glob("*.safetensors")) if (DATA_DIR / "lora").exists() else []
                 return self._send_json({"ok": True, "artists": data, "loras": loras})
 
             name = path.lstrip("/") or "monitor.html"
             if name not in PUBLIC_FILES:
                 return self.send_error(404)
-            target = ROOT / name
+            target = WEB_DIR / name
             if not target.exists():
                 return self.send_error(404)
             data = target.read_bytes()

@@ -442,7 +442,7 @@ def demo_rain_draft(profile: str = "base") -> dict[str, Any]:
     }
 
 
-ARTISTS_FILE = Path(__file__).with_name("anima_artists.json")
+ARTISTS_FILE = Path(__file__).resolve().parent.parent / "data" / "anima_artists.json"
 
 
 def load_artists(path: Path = ARTISTS_FILE) -> list[dict[str, str]]:
