@@ -10,16 +10,17 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 import tempfile, fitz, sys, json
 here=Path(__file__).resolve().parent
-out=here/'output/pdf/AniLab-Workflow.pdf'
+root=here.parent
+out=root/'output/pdf/AniLab-Workflow.pdf'
 out.parent.mkdir(parents=True,exist_ok=True)
 tmp=tempfile.TemporaryDirectory(); cache=Path(tmp.name)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless=True)
     p=browser.new_page(viewport={'width':1280,'height':880},device_scale_factor=2)
-    p.goto((here/'index.html').as_uri());p.locator('#photo').evaluate('(i)=>i.decode()')
+    p.goto((root/'web/index.html').as_uri());p.locator('#photo').evaluate('(i)=>i.decode()')
     assert '银发' in p.input_value('#prompt')
     p.locator('#photo').screenshot(path=cache/'warm.png')
-    p.locator('#photo').evaluate('(i,s)=>{i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);return i.decode()}',(here/'rain.svg').read_text('utf-8').replace('#ffcca2','#adf1ff'))
+    p.locator('#photo').evaluate('(i,s)=>{i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);return i.decode()}',(root/'web/assets/rain.svg').read_text('utf-8').replace('#ffcca2','#adf1ff'))
     p.locator('#photo').screenshot(path=cache/'cool.png')
     p.locator('#upload').set_input_files(cache/'warm.png');p.get_by_text('02　改图').click();p.fill('#edit','只改灯色');p.fill('#note','耳坠清楚')
     with p.expect_download() as dl: p.click('#save')

@@ -3,10 +3,13 @@
 # ///
 from pathlib import Path
 import tempfile, json, nbformat
-nbformat.validate(nbformat.read('AniLab-Anima.ipynb',4))
+ROOT = Path(__file__).resolve().parent.parent
+NB_DIR = ROOT / 'notebooks'
+WEB_DIR = ROOT / 'web'
+nbformat.validate(nbformat.read(NB_DIR / 'AniLab-Anima.ipynb', 4))
 from playwright.sync_api import sync_playwright
 from PIL import Image
-file=Path('AniLab-Anima.ipynb')
+file = NB_DIR / 'AniLab-Anima.ipynb'
 book=json.loads(file.read_text('utf8'))
 assert len(book['cells'])==6
 src=[''.join(c['source']) for c in book['cells']]
@@ -14,7 +17,7 @@ for n in [1,2,3,4]:compile(src[n],'cell','exec')
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     work=Path(temp)
     browser=pw.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless=True)
-    page=browser.new_page();page.on('pageerror',lambda e:print(e));page.set_default_timeout(15000);page.goto(Path('index.html').resolve().as_uri());page.select_option('#ratio',index=2);page.fill('#prompt','银发剑士与蓝灯')
+    page=browser.new_page();page.on('pageerror',lambda e:print(e));page.set_default_timeout(15000);page.goto((WEB_DIR/'index.html').resolve().as_uri());page.select_option('#ratio',index=2);page.fill('#prompt','银发剑士与蓝灯')
     def export(selector):
         print('testing',selector);
         with page.expect_download() as e:page.click(selector)
@@ -22,7 +25,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     task=export('#task');assert file.name in page.locator('#cloud').inner_text()
     page.locator('#tabs button').nth(1).click();assert page.locator('#task').is_hidden();old=export('#save');assert '改图' in old['mode']
     page.set_viewport_size(dict(width=390,height=850));page.locator('#tabs button').first.click();assert page.evaluate('document.body.scrollWidth<=innerWidth')
-    page.goto(Path('light.html').resolve().as_uri())
+    page.goto((WEB_DIR/'light.html').resolve().as_uri())
     page.wait_for_function('ready')
     page.set_viewport_size(dict(width=390,height=844));assert page.evaluate('document.body.scrollWidth<=innerWidth')
     page.set_viewport_size(dict(width=1250,height=880))
@@ -41,7 +44,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.set_input_files('#image',work/'applied.png');page.wait_for_function('ready && filename==="applied.png"');page.set_input_files('#restore',work/'settings.json');page.wait_for_function('document.querySelector("#status").textContent.includes("不匹配")')
     take('#export',work/'guard.png');assert pixels('guard.png')==edited
     print('PASS light: split-independent export, unchanged corner, original reset, exact parameter replay, wrong source blocked')
-    page.goto(Path('blind.html').resolve().as_uri())
+    page.goto((WEB_DIR/'blind.html').resolve().as_uri())
     def compare(other):
         page.set_input_files('#source',initial)
         page.set_input_files('#edit',work/other)
@@ -68,7 +71,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     assert len({v['role'] for v in vote['images'].values()})==2
     page.click('#reset');assert page.is_visible('#setup') and not page.is_visible('#save')
     print('PASS blind vote: duplicate, dimensions, keyboard, reveal lock and pixel mapping')
-    page.goto(Path('lab.html').resolve().as_uri())
+    page.goto((WEB_DIR/'lab.html').resolve().as_uri())
     assert page.evaluate('document.body.scrollWidth<=innerWidth')
     page.select_option('#term','1');page.select_option('#n','4')
     baseline,variant=export('#control'),export('#variant')
@@ -82,7 +85,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             Image.new('RGB',(3,4)).save(png)
             if run!='c':
                 png.with_suffix('.json').write_text(json.dumps(dict(prompt=run,image=png.name,seed=555,steps=9,width=768,height=1024)))
-        page.goto(Path('gallery.html').resolve().as_uri())
+        page.goto((WEB_DIR/'gallery.html').resolve().as_uri())
         page.set_input_files('#folder',root)
         page.wait_for_selector('article:nth-child(2)')
         assert '跳过 1' in page.inner_text('#status')
@@ -100,7 +103,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         with page.expect_download() as download: page.get_by_role('button',name='下载单张复用任务').click()
         replay_job=json.loads(download.value.path().read_text('utf8'))
         assert replay_job['prompt']=='b' and replay_job['ratio']=='3:4'
-    page.goto(Path('index.html').resolve().as_uri())
+    page.goto((WEB_DIR/'index.html').resolve().as_uri())
     page.evaluate("() => {window.showDirectoryPicker=async()=>({name:'Queue',getFileHandle:async name=>({createWritable:async()=>({write:async d=>window.written=d,close:async()=>{}}),getFile:async()=>new Blob([window.written])})})}")
     page.fill('#prompt','queue check')
     page.evaluate("document.querySelector('#enqueue').click()")
@@ -119,7 +122,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             png=folder/'01-seed-732.png'
             Image.new('RGB',(3,4)).save(png)
             png.with_suffix('.json').write_text(json.dumps(dict(prompt='rain',model=key,image=png.name,seed=732,steps=multi[key]['replay']['steps'],width=768,height=1024)))
-        page.goto(Path('gallery.html').resolve().as_uri())
+        page.goto((WEB_DIR/'gallery.html').resolve().as_uri())
         page.set_input_files('#folder',root)
         page.wait_for_selector('article:nth-child(2)')
         replays={}
@@ -215,7 +218,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     gallery_ctx['gallery'](remote);assert len(images)==4
     print('PASS offline/disabled ZIP, transient retry, partial write, partial generation, gallery skips corrupt preview')
 
-models_book=nbformat.read('AniLab-Models.ipynb',4)
+models_book=nbformat.read(NB_DIR/'AniLab-Models.ipynb',4)
 nbformat.validate(models_book)
 cells=[c.source for c in models_book.cells if c.cell_type=='code']
 for cell in cells: compile(cell,'models','exec')
@@ -241,7 +244,7 @@ with tempfile.TemporaryDirectory() as temp:
         j,_=model_ctx['pick'](q,key)
         assert (j['model'],j['seed'],j['prompt'],j['steps'])==(key,732,'rain',50 if key=='moss' else 8)
     print('PASS gallery to model queue')
-book=nbformat.read('AniLab-Finish.ipynb',4)
+book=nbformat.read(NB_DIR/'AniLab-Finish.ipynb',4)
 nbformat.validate(book)
 for cell in book.cells: compile(cell.source,'finish','exec')
 finish={}
@@ -266,7 +269,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(list((root/'Finals').glob('*/final.json')))==3
     assert all(Image.open(x).size==(96,128) for x in (root/'Finals').glob('*/final.png'))
     print('PASS three model filters and 2x export')
-studio=nbformat.read('AniLab-Studio.ipynb',4)
+studio=nbformat.read(NB_DIR/'AniLab-Studio.ipynb',4)
 nbformat.validate(studio)
 with tempfile.TemporaryDirectory() as temp:
     base=Path(temp)
@@ -284,7 +287,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert Image.open(final).getpixel((0,0))==(3,0,0)
     assert json.loads(final.with_suffix('.json').read_text())['generation']['seed']==3
     print('PASS studio 3 of 4')
-lora=nbformat.read('AniLab-LoRA.ipynb',4)
+lora=nbformat.read(NB_DIR/'AniLab-LoRA.ipynb',4)
 nbformat.validate(lora)
 for cell in lora.cells[1:]:compile(cell.source,'lora','exec')
 ctx2={}
