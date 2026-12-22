@@ -1,38 +1,892 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AniLab · 原创角色工作台</title><style>*{box-sizing:border-box}body{background:#faf7f0;color:#2a2826;font:15px/1.6 'Microsoft YaHei',sans-serif;margin:0}main{width:min(1080px,92%);margin:26px auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #c9c0b1;padding-bottom:14px;margin-bottom:22px}strong{font:32px Georgia}a,small,#msg{color:#a54226}section{display:grid;grid-template-columns:40% auto;gap:5%}figure{margin:0}img{width:100%;aspect-ratio:420/490;object-fit:contain;background:#1b253e;display:block}label,summary{display:block;margin:11px 0 5px;font-weight:600}textarea,select,input,button,.link{color:inherit;font:inherit;border:1px solid #d4cbbc;background:#fffdf8;padding:9px 12px;border-radius:6px}textarea,input{width:100%;resize:vertical}button,.link,summary{cursor:pointer}button[aria-pressed=true],#copy{background:#a74229;color:#fff;border-color:#a74229}.link{text-decoration:none}.row>*{flex:1}#msg{min-height:26px}figcaption,p{font-size:14px;color:#635a51}h1{margin:0 0 10px;font-size:24px}#upload{font-size:13px}#prompt{font-size:14px}nav{justify-content:flex-start}summary{color:#a54226} @media(max-width:730px){section{display:flex;flex-direction:column}figure img{max-height:300px}figure{margin-bottom:22px}button{padding:7px 10px}}</style><main><header><strong>AniLab <small> / 06</small></strong><a class="link" href="gallery.html">出图记录 ↗</a><a class="link" href="lab.html">单句实验 ↗</a><a class="link" href="light.html">局部补光 ↗</a><a class="link" href="blind.html">双图盲评 ↗</a><a href="https://drive.google.com/file/d/12GuvgmJI_D2No6bY9i2pvVsvAs1DS4pR/view" target="_blank" rel="noopener noreferrer">Gemini 流程手册 ↗</a></header><section><figure><img id="photo" src="assets/rain.svg" alt="构图参考"><figcaption id="cap">雨夜 · 原创构图示意，非模型出图</figcaption><label for="upload">载入选中的母图 · 仅在本页预览</label><input id="upload" type="file" accept="image/png,image/jpeg,image/webp"><p>改图时，在 Gemini 里另行上传同一张原图。这里不会上传文件，也不会自动保存图片。</p><button id="clear">移除预览</button><div id="cloud" style="border-top:1px solid #c9c0b1;margin-top:16px;padding:12px 0"><b>Anima Turbo · 云端创作</b><p>首次体验：打开 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab ↗</a>，上传同目录的 <b>AniLab-Anima.ipynb</b>，新出图选 GPU 并运行第 1–3 格。只看旧图：第 4 格选 gallery，单独运行。</p><label for="runner">队列模型</label><select id="runner"><option value="anima">Anima Turbo · 10 步</option><option value="moss">MOSS Image SFT · 50 步</option><option value="krea2">Krea 2 Turbo · 8 步</option></select><p id="hint">使用 Anima v0.10</p><button id="enqueue">加入 Drive 队列 · 1 张</button><p id="queueInfo" role="status">首次选择「我的云端硬盘 → AniLab → Queue」。在新版 Colab 第 1 格选 queue，核对后运行第 2、3 格。</p><button id="task">下载所选模型任务</button><p>使用当前创作指令和画幅。将 JSON 放到 Queue，第 1 格选 queue。仅文生图，不传参考图。</p></div></figure><article><h1>从一张角色图开始</h1><nav id="tabs"><button aria-pressed="true">01　创作</button><button aria-pressed="false">02　改图</button><button aria-pressed="false">03　设定集</button></nav><label for="hero">角色特征</label><input id="hero" value="24 岁的银发女剑士，冰蓝瞳，黑色长风衣，菱形银耳坠"><div id="start"><label for="scene">场景与动作</label><textarea id="scene" rows="2">雨后的东京街头，她侧身望向右侧，橙色街灯倒映在积水里。</textarea><div class="row"><select id="style" aria-label="画风"><option>日系动画电影，冷蓝阴影与暖色轮廓光</option><option>赛璐璐，清晰线稿与平涂色块</option><option>水彩插画，纸张肌理与柔和边缘</option></select><select id="ratio" aria-label="比例"><option>3:4 竖幅</option><option>16:9 横幅</option><option>1:1 方形</option></select></div></div><div hidden id="change"><label for="edit">这次只改什么？</label><input id="edit" value="把圆形街灯从暖橙色改为淡蓝色，保留灯的位置和大小"></div><label for="prompt">给 Gemini 的指令 · 可直接编辑</label><textarea id="prompt" rows="6"></textarea><nav><button id="copy">复制指令</button><a class="link" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">打开 Gemini ↗</a><button id="save">导出记录</button></nav><div role="status" id="msg"></div><details><summary>如何选图和归档？</summary><p>一轮只换构图或画风。选定后下载母图，改图另存。填写版本名和选图理由，再导出 JSON。把两张图和记录放进同一目录。切换模式会重建指令，刷新会清空本页。</p></details><div class="row"><input id="version" aria-label="版本名" value="rain-01"><input id="note" placeholder="选图理由 / 待修细节" aria-label="选图理由"></div></article></section></main><script>
-const $=s=>document.getElementById(s),v=s=>$(s).value.trim(),tabs=[...$('tabs').children];let mode=0,url='',ref='';
-function render(){$("cloud").hidden=mode!==0;tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));$('start').hidden=mode!==0;$('change').hidden=mode!==1;const who=v('hero');$('prompt').value=[
- '请画一张原创角色插画，'+v('ratio')+'。人物：'+who+'。'+v('scene')+' 画风：'+v('style')+'。人物轮廓清楚，背景不要文字或拼图。',
- '请编辑我上传的母图。人物：'+who+'。只做这一项修改：'+v('edit')+'。其余区域尽量与母图一致，沿用原画风、构图和比例。',
- '以我上传的母图为唯一身份参考，为'+who+'制作一张 16:9 角色设定表。正面、侧面、背面三个全身视图等高排列，浅灰底。保持发型、眼睛、耳饰和服装一致。'][mode];$('msg').textContent=mode?'在 Gemini 上传原图后再发送指令。':'复制后到 Gemini 粘贴并发送。'}
-tabs.forEach((b,i)=>b.onclick=()=>{mode=i;render()});for(const name of ['hero','scene','style','ratio','edit'])$(name).oninput=render;
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(v('prompt'));$('msg').textContent='已复制，到 Gemini 粘贴。'}catch{$('prompt').select();$('msg').textContent='已选中，请按 Ctrl+C 复制。'}};
-function preview(f){if(url)URL.revokeObjectURL(url);ref=f?.name||'';url=f?URL.createObjectURL(f):'';$('photo').src=url||'assets/rain.svg';$('cap').textContent=ref||'雨夜 · 原创构图示意，非模型出图'}
-$('upload').onchange=e=>preview(e.target.files[0]);$('clear').onclick=()=>{$('upload').value='';preview()};$('photo').onerror=()=>{if(url){$('clear').click();$('msg').textContent='无法读取图片，请尝试 PNG 或 JPEG。'}};
-$('runner').onchange=()=>{$('hint').textContent=v('runner')==='anima'?'使用 Anima v0.10':'使用 Models v0.10，选择 '+v('runner')+' 和 queue。旧版 Anima 请先关闭。'};
-let queueDir;
-$('enqueue').onclick=async()=>{
- const info=$('queueInfo'),task={format:'anilab.t2i.v1',prompt:v('prompt').trim(),ratio:v('ratio').split(' ')[0],model:v('runner'),replay:{seed:142857,steps:({anima:10,moss:50,krea2:8})[v('runner')]}};
- if(!task.prompt||task.prompt.length>3000){info.textContent='请输入 1 至 3000 字';return}
- if(!window.showDirectoryPicker){info.textContent='请在 Edge 或 Chrome 打开此页，或用下方导出按钮。';return}
- $('enqueue').disabled=true;
- try{
-  const dir=queueDir||await window.showDirectoryPicker({mode:'readwrite',id:'anilabQueue'});
-  if(dir.name!=='Queue'){info.textContent='请选择 AniLab 下的 Queue 目录。';return}
-  queueDir=dir;
-  const name=`${task.model==='anima'?'job':task.model}-${Date.now()}-${crypto.randomUUID()}.json`,data=JSON.stringify(task);
-  const file=await dir.getFileHandle(name,{create:true});
-  const writer=await file.createWritable();await writer.write(data);await writer.close();
-  if(await (await file.getFile()).text()!==data)throw Error('读回失败');
-  info.textContent='已写入 '+name+' · 等待 Drive 同步。Seed 142857，'+task.replay.steps+' 步。';
- }catch(e){queueDir=null;info.textContent=e.name==='AbortError'?'已取消选择。':'请检查 Queue 中是否已有任务，再重试。'+e.message}
- finally{$('enqueue').disabled=false}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AniLab Compare · 模型对比画廊</title>
+<style>
+  :root {
+    --bg: #0e1014;
+    --panel: #161a21;
+    --panel-2: #1c222b;
+    --border: #262c36;
+    --text: #e6e9ef;
+    --muted: #8f98a6;
+    --accent: #38bdf8;
+    --krea2: #38bdf8;
+    --moss: #f59e0b;
+    --anima: #a78bfa;
+    --diff-bg: rgba(245, 158, 11, 0.12);
+    --diff-text: #fde68a;
+    --star: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+  }
+  button, select, input {
+    font: inherit;
+    color: inherit;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 11px;
+  }
+  button { cursor: pointer; transition: border-color .15s, background .15s; }
+  button:hover:not(:disabled) { border-color: #465164; background: #232a35; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent);
+    color: #06131c;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+  button.pill {
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    background: transparent;
+  }
+  button.pill.active {
+    background: var(--panel-2);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(14, 16, 20, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .brand {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-right: 6px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .brand span {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .spacer { flex: 1 1 auto; }
+  input[type="search"] {
+    width: 210px;
+    background: var(--panel);
+  }
+  main {
+    padding: 18px 20px 60px;
+    max-width: 1520px;
+    margin: 0 auto;
+  }
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty {
+    border: 1px dashed #343d4c;
+    border-radius: 12px;
+    padding: 64px 24px;
+    text-align: center;
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .empty h2 {
+    margin: 0 0 8px;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .empty p { margin: 6px 0; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color .15s;
+  }
+  .card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .thumb-wrap {
+    position: relative;
+    background: #090b0f;
+    aspect-ratio: 16 / 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(14, 16, 20, 0.85);
+    border: 1px solid currentColor;
+  }
+  .badge.krea2 { color: var(--krea2); }
+  .badge.moss { color: var(--moss); }
+  .badge.anima { color: var(--anima); }
+  .badge.other { color: var(--muted); }
+  .card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    padding: 3px 8px;
+    font-size: 12px;
+    background: rgba(14, 16, 20, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+  }
+  .icon-btn.starred { color: var(--star); border-color: var(--star); }
+  .icon-btn.picked { background: var(--accent); color: #06131c; border-color: var(--accent); font-weight: 600; }
+  .card-body {
+    padding: 11px 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: #c9d1dc;
+  }
+  .prompt-snippet {
+    font-size: 12px;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.45;
+  }
+  body.dragover::after {
+    content: "释放文件夹或 PNG + JSON 文件以载入对比";
+    position: fixed;
+    inset: 14px;
+    z-index: 99;
+    background: rgba(14, 16, 20, 0.9);
+    border: 2px dashed var(--accent);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    pointer-events: none;
+  }
+  /* Modal / Compare Overlay */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(9, 11, 15, 0.96);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--panel);
+  }
+  .modal-body {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 16px 20px 36px;
+  }
+  .compare-grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  }
+  .compare-pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .compare-pane img {
+    width: 100%;
+    max-height: 58vh;
+    object-fit: contain;
+    background: #08090c;
+    display: block;
+  }
+  .compare-pane .pane-label {
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  /* A/B Slider */
+  .ab-wrap {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto 14px;
+    background: #08090c;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    user-select: none;
+  }
+  .ab-wrap img {
+    width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    display: block;
+  }
+  .ab-top {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0);
+  }
+  .ab-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos, 50%);
+    width: 2px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .ab-controls {
+    max-width: 1200px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ab-controls input[type="range"] {
+    flex: 1;
+    padding: 0;
+    accent-color: var(--accent);
+  }
+  table.diff {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  table.diff th, table.diff td {
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    text-align: left;
+  }
+  table.diff th {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+  }
+  table.diff tr.is-diff td:not(:first-child) {
+    background: var(--diff-bg);
+    color: var(--diff-text);
+  }
+  table.diff td:first-child {
+    width: 140px;
+    color: var(--muted);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .prompt-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow: auto;
+    color: #d6dce6;
+  }
+  .prompt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 720px) {
+    .compare-grid { grid-template-columns: 1fr; }
+    input[type="search"] { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">AniLab Compare <span>Krea 2 / MOSS / Anima</span></div>
+  <label style="cursor:pointer">
+    <input id="dirInput" type="file" webkitdirectory multiple class="hidden">
+    <button type="button" onclick="document.getElementById('dirInput').click()">打开 Generations 文件夹</button>
+  </label>
+  <div class="toolbar-group" id="modelFilters">
+    <button class="pill active" data-filter="all">全部</button>
+    <button class="pill" data-filter="krea2">Krea 2</button>
+    <button class="pill" data-filter="moss">MOSS</button>
+    <button class="pill" data-filter="anima">Anima</button>
+    <button class="pill" data-filter="starred">★ 收藏</button>
+  </div>
+  <input id="searchInput" type="search" placeholder="搜索配方 / seed / LoRA / 提示词">
+  <select id="sortSelect" aria-label="排序方式">
+    <option value="newest">最新优先</option>
+    <option value="model">按模型分组</option>
+    <option value="fastest">耗时最短</option>
+    <option value="pixels">分辨率最高</option>
+  </select>
+  <div class="spacer"></div>
+  <button id="clearPickBtn" disabled>清空选择</button>
+  <button id="compareBtn" class="primary" disabled>对比 (0)</button>
+</header>
+
+<main>
+  <div class="status-bar">
+    <div id="statusText">未载入图片 — 选择本地 Generations/ 目录或直接拖入 PNG + JSON</div>
+    <div id="hintText">提示：勾选 2–4 张点击「对比」可并排查看参数差异与 A/B 卷帘</div>
+  </div>
+  <section id="emptyState" class="empty">
+    <h2>把出图文件夹拖进来，或点击左上角打开</h2>
+    <p>自动匹配嵌套目录中的 <code>*.png</code> / <code>*.jpg</code> 与同名 <code>*.json</code> 元数据。</p>
+    <p>支持 Krea 2、MOSS、Anima 的分辨率、步数、CFG、采样器、Seed、耗时、LoRA 权重与 Prompt 差异对比。</p>
+    <p style="margin-top:16px">纯本地离线运行 · 图片不会上传到任何服务器</p>
+  </section>
+  <section id="grid" class="grid hidden"></section>
+</main>
+
+<div id="compareModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-head">
+    <strong id="modalTitle" style="font-size:15px">对比视图</strong>
+    <div class="toolbar-group" id="modeSwitch">
+      <button class="pill active" data-mode="side">并排对比</button>
+      <button class="pill" data-mode="ab" id="abModeBtn">A/B 卷帘</button>
+    </div>
+    <div class="spacer"></div>
+    <button id="exportBtn">导出对比 JSON</button>
+    <button id="closeModalBtn">关闭 (Esc)</button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+</div>
+
+<script>
+const state = {
+  items: [],
+  filter: "all",
+  query: "",
+  sort: "newest",
+  selected: new Set(),
+  stars: new Set(JSON.parse(localStorage.getItem("anilab_compare_stars") || "[]")),
+  modalMode: "side",
+  abPos: 50,
 };
-$('task').onclick=()=>{
- const model=v('runner'),prompt=v('prompt').trim();
- if(!prompt||prompt.length>3000){$('msg').textContent='创作指令须为 1 至 3000 字。';return}
- const steps=({anima:10,moss:50,krea2:8})[model];
- const name=`${model==='anima'?'job':model}-${Date.now()}-${crypto.randomUUID()}.json`;
- download({format:'anilab.t2i.v1',model,prompt,ratio:v('ratio').split(' ')[0],replay:{seed:142857,steps}},name);
- $('msg').textContent='将 '+name+' 放入 AniLab/Queue，选择 '+model+' 并运行 queue。';
+
+const $ = (id) => document.getElementById(id);
+
+function normalizeModel(raw, fallbackPath = "") {
+  const s = String(raw || "").toLowerCase();
+  const p = String(fallbackPath || "").toLowerCase();
+  if (s.includes("krea") || p.includes("krea2")) return "krea2";
+  if (s.includes("moss") || p.includes("moss")) return "moss";
+  if (s.includes("anima") || p.includes("anima")) return "anima";
+  return s || "other";
+}
+
+function modelLabel(m) {
+  return { krea2: "Krea 2", moss: "MOSS", anima: "Anima" }[m] || m.toUpperCase();
+}
+
+function formatLoras(loras) {
+  if (!Array.isArray(loras) || !loras.length) return "无";
+  return loras.map((l) => {
+    const name = (l.file || l.name || "lora").replace(/\.safetensors$/i, "");
+    const w = l.strength ?? l.strength_model ?? l.weight ?? "";
+    return `${name} @ ${w}`;
+  }).join("\n");
+}
+
+function loraSummary(loras) {
+  if (!Array.isArray(loras) || !loras.length) return "";
+  const sum = loras.reduce((acc, l) => acc + (Number(l.strength ?? l.strength_model ?? l.weight) || 0), 0);
+  return `${loras.length} LoRA · Σ${sum.toFixed(2)}`;
+}
+
+function formatStage(meta, which) {
+  const st = meta[which];
+  if (!st || typeof st !== "object") {
+    if (which === "stage1") {
+      const bits = [
+        meta.sampler && meta.scheduler ? `${meta.sampler}/${meta.scheduler}` : (meta.sampler || ""),
+        meta.steps != null ? `${meta.steps}步` : "",
+        meta.cfg != null ? `CFG ${meta.cfg}` : "",
+      ].filter(Boolean);
+      return bits.join(" · ") || "-";
+    }
+    return "无 (单阶)";
+  }
+  const bits = [
+    st.target_width && st.target_height ? `${st.target_width}×${st.target_height}` : "",
+    st.sampler && st.scheduler ? `${st.sampler}/${st.scheduler}` : (st.sampler || ""),
+    st.steps != null ? `${st.steps}步` : "",
+    st.cfg != null ? `CFG ${st.cfg}` : "",
+    st.denoise != null ? `denoise ${st.denoise}` : "",
+  ].filter(Boolean);
+  return bits.join(" · ") || "-";
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function saveStars() {
+  localStorage.setItem("anilab_compare_stars", JSON.stringify([...state.stars]));
+}
+
+function buildItem(imgSrc, key, meta, fallbackName, mtime = 0) {
+  const model = normalizeModel(meta.model, key);
+  const title = meta.title_cn || meta.recipe_id || meta.job_id || fallbackName;
+  const width = Number(meta.width) || 0;
+  const height = Number(meta.height) || 0;
+  const seconds = meta.seconds != null ? Number(meta.seconds) : null;
+  const seed = meta.seed ?? meta.replay?.seed ?? "-";
+  return {
+    id: key,
+    src: imgSrc,
+    title,
+    subtitle: meta.title_en || "",
+    model,
+    width,
+    height,
+    seconds,
+    seed,
+    prompt: String(meta.prompt || ""),
+    negative: String(meta.negative_prompt || (meta.negative_mode === "zero_out" ? "ConditioningZeroOut" : "")),
+    stage1: formatStage(meta, "stage1"),
+    stage2: formatStage(meta, "stage2"),
+    loras: Array.isArray(meta.loras) ? meta.loras : [],
+    lorasText: formatLoras(meta.loras),
+    lorasChip: loraSummary(meta.loras),
+    gpu: meta.gpu || "",
+    weights: meta.weights || {},
+    raw: meta,
+    mtime,
+  };
+}
+
+async function ingestFiles(fileList) {
+  const files = [...fileList];
+  const imgMap = new Map();
+  const jsonMap = new Map();
+
+  for (const f of files) {
+    const rel = f.webkitRelativePath || f.name;
+    if (/preview\.(jpg|jpeg|webp)$/i.test(rel)) continue;
+    if (/workflow_api\.json$/i.test(rel)) continue;
+    const stem = rel.replace(/\.[^.]+$/, "");
+    if (/\.(png|jpg|jpeg|webp)$/i.test(rel)) {
+      imgMap.set(stem, f);
+    } else if (/\.json$/i.test(rel)) {
+      jsonMap.set(stem, f);
+    }
+  }
+
+  for (const it of state.items) {
+    if (it.src && it.src.startsWith("blob:")) URL.revokeObjectURL(it.src);
+  }
+
+  const next = [];
+  for (const [stem, imgFile] of imgMap.entries()) {
+    let meta = {};
+    const jFile = jsonMap.get(stem);
+    if (jFile) {
+      try {
+        meta = JSON.parse(await jFile.text());
+      } catch (e) {
+        console.warn("Invalid JSON skipped:", jFile.name, e);
+      }
+    }
+    const url = URL.createObjectURL(imgFile);
+    next.push(buildItem(url, stem, meta, imgFile.name, imgFile.lastModified || 0));
+  }
+
+  state.items = next;
+  state.selected.clear();
+  render();
+}
+
+function getVisibleItems() {
+  const q = state.query.trim().toLowerCase();
+  let list = state.items.filter((it) => {
+    if (state.filter === "starred" && !state.stars.has(it.id)) return false;
+    if (["krea2", "moss", "anima"].includes(state.filter) && it.model !== state.filter) return false;
+    if (q) {
+      const hay = `${it.id} ${it.title} ${it.subtitle} ${it.model} ${it.seed} ${it.prompt} ${it.lorasText}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (state.sort === "newest") list.sort((a, b) => b.mtime - a.mtime || a.id.localeCompare(b.id));
+  else if (state.sort === "model") list.sort((a, b) => a.model.localeCompare(b.model) || a.title.localeCompare(b.title));
+  else if (state.sort === "fastest") list.sort((a, b) => (a.seconds ?? 1e9) - (b.seconds ?? 1e9));
+  else if (state.sort === "pixels") list.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+  return list;
+}
+
+function render() {
+  const visible = getVisibleItems();
+  $("statusText").textContent = state.items.length
+    ? `已载入 ${state.items.length} 张 · 当前显示 ${visible.length} 张`
+    : "未载入图片 — 选择本地 Generations/ 目录或直接拖入 PNG + JSON";
+
+  const selCount = state.selected.size;
+  $("compareBtn").textContent = `对比 (${selCount})`;
+  $("compareBtn").disabled = selCount < 1;
+  $("clearPickBtn").disabled = selCount === 0;
+
+  if (!state.items.length) {
+    $("emptyState").classList.remove("hidden");
+    $("grid").classList.add("hidden");
+    return;
+  }
+  $("emptyState").classList.add("hidden");
+  $("grid").classList.remove("hidden");
+
+  $("grid").innerHTML = visible.map((it) => {
+    const isSel = state.selected.has(it.id);
+    const isStar = state.stars.has(it.id);
+    const mClass = ["krea2", "moss", "anima"].includes(it.model) ? it.model : "other";
+    const res = it.width && it.height ? `${it.width}×${it.height}` : "-";
+    const sec = it.seconds != null ? `${it.seconds.toFixed(1)}s` : "";
+    return `
+      <article class="card ${isSel ? "selected" : ""}" data-id="${esc(it.id)}">
+        <div class="thumb-wrap" data-action="inspect">
+          <img src="${esc(it.src)}" alt="${esc(it.title)}" loading="lazy">
+          <span class="badge ${mClass}">${esc(modelLabel(it.model))}</span>
+          <div class="card-actions">
+            <button type="button" class="icon-btn ${isStar ? "starred" : ""}" data-action="star" title="收藏">${isStar ? "★" : "☆"}</button>
+            <button type="button" class="icon-btn ${isSel ? "picked" : ""}" data-action="pick" title="加入对比">${isSel ? "已选" : "+ 对比"}</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-title" title="${esc(it.title)}">${esc(it.title)}</div>
+          <div class="meta-row">
+            <span class="chip">${esc(res)}</span>
+            ${sec ? `<span class="chip">${esc(sec)}</span>` : ""}
+            <span class="chip">seed ${esc(it.seed)}</span>
+            ${it.lorasChip ? `<span class="chip">${esc(it.lorasChip)}</span>` : ""}
+          </div>
+          <div class="prompt-snippet">${esc(it.prompt || "(无提示词记录)")}</div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function openCompare(itemsToCompare) {
+  if (!itemsToCompare.length) return;
+  const isPair = itemsToCompare.length === 2;
+  if (!isPair && state.modalMode === "ab") state.modalMode = "side";
+  $("abModeBtn").classList.toggle("hidden", !isPair);
+  $("modalTitle").textContent = itemsToCompare.length === 1
+    ? `详情 · ${itemsToCompare[0].title}`
+    : `对比 ${itemsToCompare.length} 张成图`;
+
+  document.querySelectorAll("#modeSwitch button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === state.modalMode);
+  });
+
+  const rows = [
+    ["模型", (x) => modelLabel(x.model)],
+    ["配方 / ID", (x) => x.raw.recipe_id || x.raw.job_id || x.title],
+    ["分辨率", (x) => x.width && x.height ? `${x.width}×${x.height}` : "-"],
+    ["Stage 1", (x) => x.stage1],
+    ["Stage 2", (x) => x.stage2],
+    ["负向", (x) => x.negative || "-"],
+    ["Seed", (x) => String(x.seed)],
+    ["耗时", (x) => x.seconds != null ? `${x.seconds.toFixed(2)}s` : "-"],
+    ["GPU", (x) => x.gpu || "-"],
+    ["LoRA 栈", (x) => x.lorasText],
+  ];
+
+  const visualHtml = (state.modalMode === "ab" && isPair)
+    ? `
+      <div class="ab-wrap" id="abWrap" style="--pos:${state.abPos}%">
+        <img src="${esc(itemsToCompare[1].src)}" alt="${esc(itemsToCompare[1].title)}">
+        <div class="ab-top"><img src="${esc(itemsToCompare[0].src)}" alt="${esc(itemsToCompare[0].title)}"></div>
+        <div class="ab-line"></div>
+      </div>
+      <div class="ab-controls">
+        <span>左 (A): ${esc(itemsToCompare[0].title)}</span>
+        <input id="abRange" type="range" min="0" max="100" value="${state.abPos}">
+        <span>右 (B): ${esc(itemsToCompare[1].title)}</span>
+      </div>
+    `
+    : `
+      <div class="compare-grid" style="--cols:${Math.min(itemsToCompare.length, 2)}">
+        ${itemsToCompare.map((x) => `
+          <div class="compare-pane">
+            <img src="${esc(x.src)}" alt="${esc(x.title)}">
+            <div class="pane-label">
+              <span>${esc(modelLabel(x.model))} · ${esc(x.title)}</span>
+              <span style="color:var(--muted);font-weight:400">${x.width}×${x.height} · ${x.seconds != null ? x.seconds + "s" : "-"}</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+
+  const tableHtml = `
+    <table class="diff">
+      <thead>
+        <tr>
+          <th>参数项</th>
+          ${itemsToCompare.map((x) => `<th>${esc(modelLabel(x.model))} · ${esc(x.title)}</th>`).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(([label, getter]) => {
+          const vals = itemsToCompare.map(getter);
+          const isDiff = vals.length > 1 && new Set(vals).size > 1;
+          return `
+            <tr class="${isDiff ? "is-diff" : ""}">
+              <td>${esc(label)}${isDiff ? " •" : ""}</td>
+              ${vals.map((v) => `<td style="white-space:pre-wrap">${esc(v)}</td>`).join("")}
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+
+  const promptHtml = `
+    <div class="compare-grid" style="--cols:${Math.min(itemsToCompare.length, 2)};margin-top:16px">
+      ${itemsToCompare.map((x, idx) => `
+        <div>
+          <div class="prompt-head">
+            <span>Prompt · ${esc(x.title)} (${x.prompt ? x.prompt.split(/\s+/).length : 0} words)</span>
+            <button type="button" data-copy-idx="${idx}">复制 Prompt</button>
+          </div>
+          <div class="prompt-box">${esc(x.prompt || "(无)")}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+
+  $("modalBody").innerHTML = visualHtml + tableHtml + promptHtml;
+  $("compareModal").classList.add("open");
+
+  const range = $("abRange");
+  if (range) {
+    range.oninput = (e) => {
+      state.abPos = Number(e.target.value);
+      $("abWrap").style.setProperty("--pos", state.abPos + "%");
+    };
+  }
+  $("modalBody").querySelectorAll("[data-copy-idx]").forEach((btn) => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.copyIdx);
+      try {
+        await navigator.clipboard.writeText(itemsToCompare[idx].prompt);
+        btn.textContent = "已复制";
+        setTimeout(() => { btn.textContent = "复制 Prompt"; }, 1200);
+      } catch {
+        btn.textContent = "复制失败";
+      }
+    };
+  });
+  $("exportBtn").onclick = () => {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      items: itemsToCompare.map((x) => x.raw),
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+    a.download = `anilab-compare-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+}
+
+function getSelectedItems() {
+  return state.items.filter((x) => state.selected.has(x.id));
+}
+
+$("dirInput").onchange = (e) => ingestFiles(e.target.files);
+$("searchInput").oninput = (e) => { state.query = e.target.value; render(); };
+$("sortSelect").onchange = (e) => { state.sort = e.target.value; render(); };
+
+$("modelFilters").onclick = (e) => {
+  const btn = e.target.closest("button[data-filter]");
+  if (!btn) return;
+  state.filter = btn.dataset.filter;
+  document.querySelectorAll("#modelFilters button").forEach((b) => b.classList.toggle("active", b === btn));
+  render();
 };
-$('save').onclick=()=>{const data={version:v('version'),mode:tabs[mode].innerText,reference:ref||null,prompt:v('prompt'),reason:v('note'),created:new Date().toISOString()};download(data,(data.version||'anilab')+'-'+(mode+1)+'.json');$('msg').textContent='已请求下载记录。请另存图片。'};function download(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}render();</script></html>
+
+$("clearPickBtn").onclick = () => { state.selected.clear(); render(); };
+$("compareBtn").onclick = () => openCompare(getSelectedItems());
+$("closeModalBtn").onclick = () => $("compareModal").classList.remove("open");
+
+$("modeSwitch").onclick = (e) => {
+  const btn = e.target.closest("button[data-mode]");
+  if (!btn) return;
+  state.modalMode = btn.dataset.mode;
+  openCompare(getSelectedItems());
+};
+
+$("grid").onclick = (e) => {
+  const card = e.target.closest(".card");
+  if (!card) return;
+  const id = card.dataset.id;
+  const action = e.target.closest("[data-action]")?.dataset.action;
+  if (action === "star") {
+    if (state.stars.has(id)) state.stars.delete(id);
+    else state.stars.add(id);
+    saveStars();
+    render();
+  } else if (action === "pick") {
+    if (state.selected.has(id)) state.selected.delete(id);
+    else if (state.selected.size < 4) state.selected.add(id);
+    render();
+  } else if (action === "inspect") {
+    const item = state.items.find((x) => x.id === id);
+    if (item) openCompare([item]);
+  }
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("compareModal").classList.remove("open");
+});
+
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragover"); });
+document.addEventListener("dragleave", (e) => { if (e.target === document.documentElement) document.body.classList.remove("dragover"); });
+document.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  document.body.classList.remove("dragover");
+  const collected = [];
+  async function readEntry(entry, prefix = "") {
+    if (entry.isFile) {
+      await new Promise((res) => entry.file((f) => {
+        Object.defineProperty(f, "webkitRelativePath", { value: prefix + f.name, configurable: true });
+        collected.push(f);
+        res();
+      }));
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const entries = await new Promise((res) => reader.readEntries(res));
+      for (const child of entries) await readEntry(child, prefix + entry.name + "/");
+    }
+  }
+  const items = [...(e.dataTransfer.items || [])];
+  if (items.length && items[0].webkitGetAsEntry) {
+    for (const item of items) {
+      const entry = item.webkitGetAsEntry();
+      if (entry) await readEntry(entry);
+    }
+    if (collected.length) ingestFiles(collected);
+  } else if (e.dataTransfer.files?.length) {
+    ingestFiles(e.dataTransfer.files);
+  }
+});
+
+// Optional pre-populated preset hook (used by standalone preview artifacts)
+if (Array.isArray(window.__ANILAB_PRESET__) && window.__ANILAB_PRESET__.length) {
+  state.items = window.__ANILAB_PRESET__.map((p, i) =>
+    buildItem(p.src, p.id || `preset-${i}`, p.meta || {}, p.id || `item-${i}`, p.mtime || 0)
+  );
+  render();
+}
+</script>
+</body>
+</html>
