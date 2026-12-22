@@ -379,12 +379,27 @@ def main() -> None:
         raise RuntimeError("Krea 2 requires native BF16 GPU (L4/A100)")
 
     print("=== [2/5] Install / Check ComfyUI ===", flush=True)
-    if not COMFY.exists():
+    if not (COMFY / "main.py").exists():
+        tmp_comfy = Path("/content/ComfyUI_clone")
+        if tmp_comfy.exists():
+            shutil.rmtree(tmp_comfy)
         subprocess.check_call([
             "git", "clone", "--depth", "1",
             "https://github.com/comfyanonymous/ComfyUI.git",
-            str(COMFY),
+            str(tmp_comfy),
         ])
+        existing_loras = COMFY / "models" / "loras"
+        if existing_loras.exists():
+            dest_loras = tmp_comfy / "models" / "loras"
+            dest_loras.mkdir(parents=True, exist_ok=True)
+            for item in existing_loras.iterdir():
+                target = dest_loras / item.name
+                if target.exists():
+                    target.unlink()
+                shutil.move(str(item), str(target))
+        if COMFY.exists():
+            shutil.rmtree(COMFY)
+        tmp_comfy.rename(COMFY)
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-r", str(COMFY / "requirements.txt")])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "huggingface_hub", "Pillow"])
 
