@@ -4,6 +4,8 @@
 
 # VibeImage / AniLab
 
+中文 | [English](README.en.md)
+
 Anima、Krea 2、MOSS 与 LoRA 的无头批量创作工程库。项目代码、配置与 Agent 技能存放在本仓库；完整原图（PNG）、元数据、模型权重、LoRA、排版工具与参考手册（PDF）存放在 Google Drive 的 `AniLab/` 目录中。
 
 ## 更多实测产出
@@ -81,3 +83,27 @@ python3 -m http.server -d web 8080
 # 5) 仓库自检
 uv run tests/verify.py
 ```
+
+## 鸣谢
+
+本项目基于以下开源项目、模型权重与社区创作者的公开教程构建，特此感谢：
+
+### 开源项目与工具
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) & [workflow_templates](https://github.com/Comfy-Org/workflow_templates) — 底层节点推理框架与原生工作流模板
+- [google-colab-cli](https://github.com/googlecolab/google-colab-cli) — 官方 Google Colab 无头命令行工具
+- [SuzumiyaAkizuki/ComfyUI-NewBie-LLM-Formatter](https://github.com/SuzumiyaAkizuki/ComfyUI-NewBie-LLM-Formatter) — `moss_prompt.py` 编译器与 MOSS Layout 节点支持
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — `RealESRGAN_x4plus_anime_6B` 二次元超分模型
+
+### B站 UP 主教程与提示词工程
+- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft)（`v10.3`，已内置于 `.agents/skills/prompt-craft/`）— 七维提示词框架、14 道自检关 `lint.py`、MOSS Layout 编译规范、`G1–G106` 实测规则与 `probe.py`/`verify.py` 量化复盘工具，以及 B站 MOSS 5-LoRA 配方参考
+- **B站 Krea 2 二次元工作流拆解教程** — `01 PULSE ATTRACTOR` 与 `07 CRYSTALLINE UNFOLDING` 双配方及 6-LoRA 叠层思路来源（详见 [`data/lora/krea2/`](data/lora/krea2/)）
+
+### 开源模型与社区 LoRA
+- [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima)（`base v1.0` / `aesthetic v1.1` / `turbo v1.2b`）
+- [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image)（`OpenMOSS-Team/MOSS-Image-SFT`）
+- [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2)（`Krea 2 Turbo`）
+- [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)（`notebooks/h3_video.ipynb`）
+- Civitai 社区 LoRA 作者（具体模型 ID 与版本见 [`data/lora/moss/moss_loras_manifest.json`](data/lora/moss/moss_loras_manifest.json) 与 [`data/lora/krea2/krea2_loras_manifest.json`](data/lora/krea2/krea2_loras_manifest.json)）
+
+> 模型权重与第三方代码均遵循其各自原始许可证（如 Anima 等存在特定使用限制，详见对应模型卡）。
+

@@ -1,0 +1,109 @@
+<p align="center">
+  <img src="assets/showcase/hero-banner.jpg" alt="VibeImage / AniLab — Multi-engine anime studio by CLI" width="100%">
+</p>
+
+# VibeImage / AniLab
+
+[中文](README.md) | English
+
+A headless batch-generation engineering workspace for **Anima**, **Krea 2**, **MOSS-Image**, and **LoRA** stacks. Source code, configs, notebooks, and Agent skills live in this repository; full-resolution PNGs, metadata JSONs, model weights, LoRAs, banner layout tools, and PDF field guides live in Google Drive under `AniLab/`.
+
+## More Verified Outputs
+
+<p align="center">
+  <img src="assets/showcase/engine-strip.jpg" alt="Stylized Action Miyabi, Krea 2 Pulse Attractor, and Character Reference Sheet" width="100%">
+</p>
+
+## Repository Structure
+
+```text
+VibeImage/
+├── AGENTS.md                           # Collaboration & release rules (defaults to anilab-director)
+├── README.md                           # Chinese README
+├── README.en.md                        # English README
+├── assets/
+│   └── showcase/                       # Composed README showcase banners (full PNGs live in Drive)
+├── .agents/
+│   └── skills/                         # Workspace skills (anilab-director, prompt-craft, anime-video-pipeline, character-reference-sheets, h3-prompt-writing)
+├── notebooks/                          # Core Colab / ComfyUI notebooks (synced 1:1 with Drive AniLab/Notebooks)
+│   ├── anima.ipynb                     # Anima Base + LoRA
+│   ├── moss.ipynb                      # MOSS-Image headless batch runner
+│   ├── krea2.ipynb                     # Krea 2 Turbo 6-LoRA dual-recipe test
+│   └── h3_video.ipynb                  # MiniMax H3 video workflow
+├── scripts/                            # GPU grabber, SSH tunnel & headless CLI runners
+│   ├── colab_gpu_grabber.sh            # Priority GPU allocator (A100/L4/T4) & 0.00/hr safe stopper
+│   ├── colab_ssh_tunnel.sh             # Official Colab SSH port-forward tunnel
+│   ├── run_krea2_6lora.py              # Krea 2 Turbo 6-LoRA dual-recipe headless runner
+│   ├── run_moss.py                     # MOSS-Image SFT headless runner
+│   ├── run_anima.py                    # Anima (base/aesthetic/turbo) headless runner
+│   ├── Colab-Tunnel.cmd
+│   └── make_krea2_moss_guide.py
+├── src/
+│   └── anima_core.py                   # Anima Hybrid prompt compiler & ComfyUI graph builder
+├── data/                               # Artist presets & LoRA manifests
+│   ├── anima_artists.json
+│   └── lora/
+│       ├── krea2/
+│       └── moss/
+├── web/
+│   └── index.html                      # AniLab Compare: zero-dependency offline comparison gallery
+└── tests/
+    └── verify.py                       # Repo structure, script, notebook & manifest checks
+```
+
+## Asset Layout (Google Drive: `AniLab/`)
+
+- `Finals/` — curated final illustrations and posters
+- `Generations/` — run outputs, generation JSONs, and `workflow_api.json`
+- `Notebooks/` — Colab notebook copies synced 1:1 with `notebooks/`
+- `Queue/` — pending job queue
+- `Docs/` — exported PDF / HTML field guides
+- `Tools/` — README banner layout tool (`make_readme_banner.py`)
+
+## Quick Start
+
+```bash
+# 1) Krea 2 dual-recipe test (A100 -> L4)
+bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45
+colab exec -s krea2-6lora --timeout 600 -f scripts/run_krea2_6lora.py
+bash scripts/colab_gpu_grabber.sh -s krea2-6lora --stop
+
+# 2) MOSS-Image SFT (A100 -> L4)
+bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s anilab-moss --retries 10 --interval 45
+colab exec -s anilab-moss --timeout 600 -f scripts/run_moss.py
+bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop
+
+# 3) Anima (T4 works out of the box, defaults to base profile)
+bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45
+colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py
+bash scripts/colab_gpu_grabber.sh -s anilab-anima --stop
+
+# 4) Open the offline comparison gallery (drop or pick your Generations/ folder)
+python3 -m http.server -d web 8080
+
+# 5) Run repository integrity checks
+uv run tests/verify.py
+```
+
+## Acknowledgements
+
+This project is built on the following open-source tools, models, and community tutorials:
+
+### Open-Source Projects & Tooling
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) & [workflow_templates](https://github.com/Comfy-Org/workflow_templates) — node-based inference runtime and native workflow templates
+- [google-colab-cli](https://github.com/googlecolab/google-colab-cli) — official headless Google Colab CLI
+- [SuzumiyaAkizuki/ComfyUI-NewBie-LLM-Formatter](https://github.com/SuzumiyaAkizuki/ComfyUI-NewBie-LLM-Formatter) — `moss_prompt.py` compiler and MOSS Layout node support
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — `RealESRGAN_x4plus_anime_6B` anime upscaler
+
+### Bilibili Creator Tutorials & Prompt Engineering
+- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft) (`v10.3`, vendored under `.agents/skills/prompt-craft/`) — 7-dimension prompt framework, 14-gate `lint.py`, MOSS Layout compilation rules, empirical `G1–G106` casebook, `probe.py`/`verify.py` quantitative diagnostics, and the Bilibili MOSS 5-LoRA stack reference
+- **Bilibili Krea 2 Anime Workflow Breakdown** — source of the `01 PULSE ATTRACTOR` & `07 CRYSTALLINE UNFOLDING` dual-recipe structure and 6-LoRA stacking weights (see [`data/lora/krea2/`](data/lora/krea2/))
+
+### Open-Weight Models & Community LoRAs
+- [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (`base v1.0` / `aesthetic v1.1` / `turbo v1.2b`)
+- [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) (`OpenMOSS-Team/MOSS-Image-SFT`)
+- [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (`Krea 2 Turbo`)
+- [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) (`notebooks/h3_video.ipynb`)
+- Community LoRA authors on Civitai (exact model & version IDs listed in [`data/lora/moss/moss_loras_manifest.json`](data/lora/moss/moss_loras_manifest.json) and [`data/lora/krea2/krea2_loras_manifest.json`](data/lora/krea2/krea2_loras_manifest.json))
+
+> Model weights and upstream code remain under their respective licenses (for example, Anima has specific use restrictions; always check the model card).
