@@ -121,8 +121,8 @@ for (( round=1; round<=RETRIES; round++ )); do
     use_high_mem=0
     if [[ "$HIGH_MEM_MODE" == "on" ]]; then
       use_high_mem=1
-    elif [[ "$HIGH_MEM_MODE" == "auto" && "$g" != "T4" ]]; then
-      use_high_mem=1
+    elif [[ "$HIGH_MEM_MODE" == "auto" && "$g" == "A100" ]]; then
+      use_high_mem=0
     fi
 
     cmd=(colab new -s "$SESSION" --gpu "$g")
@@ -130,14 +130,13 @@ for (( round=1; round<=RETRIES; round++ )); do
       cmd+=(--high-mem)
     fi
 
-    echo "[grabber] Trying ${cmd[*]} ..."
-    if out="$("${cmd[@]}" 2>&1)"; then
-      echo "$out"
+    echo "[grabber] Trying timeout 90 ${cmd[*]} ..."
+    if timeout 90 "${cmd[@]}"; then
       echo "ALLOCATED_GPU=${g}"
       exit 0
     else
       rc=$?
-      echo "[grabber] Failed (${g}, rc=${rc}): ${out}" >&2
+      echo "[grabber] Failed (${g}, rc=${rc})" >&2
       # Guard against orphan VM appearing after retryable/timeout response
       if session_exists_on_server; then
         echo "[grabber] Session '${SESSION}' appeared on server after error response!"
