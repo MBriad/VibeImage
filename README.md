@@ -10,15 +10,11 @@ VibeImage/
 ├── README.md                           # 项目结构与常用命令
 ├── .agents/
 │   └── skills/                         # 项目级 Agent 技能（anime-video-pipeline、character-reference-sheets、h3-prompt-writing、prompt-craft）
-├── notebooks/                          # Colab / ComfyUI 笔记本
-│   ├── AniLab-Anima.ipynb
-│   ├── AniLab-Finish.ipynb
-│   ├── AniLab-H3-ComfyUI.ipynb
-│   ├── AniLab-Krea2-6LoRA-ComfyUI.ipynb
-│   ├── AniLab-LoRA.ipynb
-│   ├── AniLab-MOSS-ComfyUI.ipynb
-│   ├── AniLab-Models.ipynb
-│   └── AniLab-Studio.ipynb
+├── notebooks/                          # Colab / ComfyUI 主力笔记本
+│   ├── anima.ipynb                     # Anima Base + LoRA
+│   ├── moss.ipynb                      # MOSS-Image 无头批处理
+│   ├── krea2.ipynb                     # Krea 2 Turbo 6-LoRA 双配方
+│   └── h3_video.ipynb                  # MiniMax H3 视频工作流
 ├── scripts/                            # 抢卡、隧道与三引擎无头批跑脚本
 │   ├── colab_gpu_grabber.sh            # 多卡优先级抢卡（A100/L4/T4）与 0.00/hr 安全停机
 │   ├── colab_ssh_tunnel.sh             # 官方 Colab SSH 端口转发隧道
