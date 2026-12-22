@@ -7,6 +7,13 @@ description: Interactive art-direction and execution workflow for AniLab / VibeI
 
 Turn a one-line visual idea into a verified, reproducible render while keeping creative direction in the user's hands and technical parameters in the agent's hands.
 
+## Division of Responsibility with `prompt-craft`
+
+- **`prompt-craft`** (`.agents/skills/prompt-craft/SKILL.md`): *writes, lints, compiles, and quantitatively diagnoses* prompts (`lint.py`, `compile_prompt.py`, `translate.py`, `probe.py`, `verify.py`, 7-dimension framework, Halo rule, anti-default checklist). It explicitly does **not** render images.
+- **`anilab-director`** (this skill): *interviews, picks engine/LoRAs, confirms, executes on Colab CLI, archives to Drive, and guarantees `0.00/hr` teardown*.
+
+Always invoke `prompt-craft` for prompt drafting, MOSS Layout compilation, Krea 2 translation, and post-render quantitative diagnostics instead of improvising prompts from scratch.
+
 ## Workflow
 
 ### Step 1: Ask 3-4 concise questions before compiling
@@ -20,13 +27,19 @@ Do not dump a huge questionnaire or start allocating a GPU right away. Ask only 
 3. **Aspect ratio & visual finish**: e.g., `3:4` portrait, `16:9` widescreen key visual, `1:1` square; clean cel-shaded, painterly book-plate, avant-garde crystalline, or soft midnight anime.
 4. **Reference / continuity** *(optional)*: Specific character anchor, seed to lock, or previous run to refine.
 
-### Step 2: Propose a concrete plan and wait for confirmation
+### Step 2: Draft via `prompt-craft` and confirm the plan
+Use `.agents/skills/prompt-craft/` to produce and check the prompt:
+- Follow its 7-dimension decision order, anti-default checklist, and Halo rule (never write defensive `no halo` on round 1).
+- For **MOSS**: run `lint.py` and `compile_prompt.py` (Caption plain text or Layout `abs_centralized` + `yxyx`).
+- For **Krea 2**: translate/structure long-form blocks via `translate.py` or `data/lora/krea2/krea2_prompt_recipes.json`.
+- For **Anima**: pair with `data/anima_artists.json` via `src/anima_core.py`.
+
 Before touching any GPU, present a short summary containing:
 - **Engine & GPU priority**:
   - `Krea 2` / `MOSS` -> `--gpus "A100,L4"` (native BF16 required; never fall back to T4).
   - `Anima` -> `--gpus "T4,L4"` (runs comfortably on T4 standard RAM).
 - **Selected LoRAs & weights** chosen from the repo manifests:
-  - Krea 2: `data/lora/krea2/krea2_loras_manifest.json` and `data/lora/krea2/krea2_prompt_recipes.json` (include trigger word `w10p` when using `04_krea2_wlop_st4000.safetensors`).
+  - Krea 2: `data/lora/krea2/krea2_loras_manifest.json` (include trigger word `w10p` when using `04_krea2_wlop_st4000.safetensors`).
   - MOSS: `data/lora/moss/moss_loras_manifest.json` (include `@softglow_anime` / `@painterly cine` when using slots 03 / 04).
   - Anima: `data/anima_artists.json` (compiled via `src/anima_core.py`).
 - **Canvas size, steps, CFG, sampler/scheduler, negative strategy, and seed**.
@@ -53,13 +66,14 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
    ```
    Confirm the output reports `Active assignments: 0` and `Usage rate: 0.00/hr`, and note the remaining compute-unit balance.
 
-### Step 4: Archive to Google Drive & visually inspect
+### Step 4: Archive to Google Drive, inspect & measure
 1. Upload each completed run folder (`PNG` + `JSON` + `workflow_api.json` + `preview.jpg`) under Google Drive `AniLab/Generations/<YYYYMMDD-HHMMSS-<slug>>/`.
 2. Inspect every output PNG directly (framing, anatomy/hands, text legibility, lighting contrast, stray pseudo-text or artifacts).
-3. Report results concisely with Drive links, exact resolution, elapsed time, and verified `0.00/hr` billing status.
+3. When diagnosing lighting/exposure or comparing against a reference, run `.agents/skills/prompt-craft/scripts/probe.py` (or `verify.py` for reference diff).
+4. Report results concisely with Drive links, exact resolution, elapsed time, and verified `0.00/hr` billing status.
 
 ### Step 5: Single-variable iteration
-When the user gives feedback on a render, keep the seed and base prompt intact and change **only one variable** (e.g., lamp color, one LoRA strength, negative guard, or framing line). Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
+Never rewrite the whole prompt. Use `prompt-craft`'s `references/symptoms.md` to map the visual defect to a single sentence, keep the seed and base prompt intact, and change **only one variable**. Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
 
 ## Guardrails
 - Follow `AGENTS.md`: open-source first, keep large weights/PNGs/secrets out of Git commits, and preserve generation JSON alongside every PNG.
