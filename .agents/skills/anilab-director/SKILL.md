@@ -36,7 +36,8 @@ Use `.agents/skills/prompt-craft/` to produce and check the prompt:
 
 Before touching any GPU, present a short summary containing:
 - **Engine & GPU priority**:
-  - `Krea 2` / `MOSS` -> `--gpus "A100,L4"` (native BF16 required; never fall back to T4).
+  - `Krea 2` -> `--gpus "A100,L4"` (native BF16 required; never fall back to T4).
+  - `MOSS` -> `--gpus "L4,A100,T4"` (L4/A100 fastest; T4 14.6 GiB verified with auto `w4a8_gptq` + `--lowvram`, ~6 min / 0.31 CU for 1152×1536 + 5-LoRA).
   - `Anima` -> `--gpus "T4,L4"` (runs comfortably on T4 standard RAM).
 - **Selected LoRAs & weights** chosen from the repo manifests:
   - Krea 2: `data/lora/krea2/krea2_loras_manifest.json` (include trigger word `w10p` when using `04_krea2_wlop_st4000.safetensors`).
@@ -53,7 +54,7 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
 1. Ensure LoRA weights are verified locally (or on the VM) with 8-byte `.safetensors` header + JSON checks before allocating a GPU so compute units are never wasted while waiting on downloads.
 2. Allocate GPU:
    - Krea 2: `bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45`
-   - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s anilab-moss --retries 10 --interval 45`
+   - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45`
    - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45`
 3. Run the matching script with `--timeout 600` (so quiet `pip install` steps do not trip the 30s default timeout):
    - `colab exec -s <session> --timeout 600 -f scripts/run_krea2_6lora.py`

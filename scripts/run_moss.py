@@ -261,9 +261,7 @@ def ensure_comfyui() -> None:
 
 def main() -> None:
     variant = os.environ.get("ANILAB_VARIANT", "sft_int8").strip()
-    te_variant = os.environ.get("ANILAB_TE", "int8_convrot").strip()
     dit_name = DIT_MAP[variant]
-    clip_name = TE_MAP[te_variant]
     vae_name = VAE_NAME
     jobs = load_jobs()
 
@@ -271,10 +269,25 @@ def main() -> None:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA not available")
     props = torch.cuda.get_device_properties(0)
+    vram_gib = props.total_memory / 1024**3
     native_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
-    print(f"GPU: {props.name} | VRAM: {props.total_memory / 1024**3:.1f} GiB | Native BF16: {native_bf16}", flush=True)
+    print(f"GPU: {props.name} | VRAM: {vram_gib:.1f} GiB | Native BF16: {native_bf16}", flush=True)
+
+    is_low_vram_gpu = (vram_gib < 18.0) or (not native_bf16)
+    lowvram_env = os.environ.get("ANILAB_LOWVRAM", "auto").strip().lower()
+    use_lowvram = is_low_vram_gpu if lowvram_env == "auto" else lowvram_env in ("1", "true", "yes")
+
+    te_default = "w4a8_gptq" if is_low_vram_gpu else "int8_convrot"
+    te_variant = os.environ.get("ANILAB_TE", te_default).strip()
+    clip_name = TE_MAP[te_variant]
+
     if not native_bf16:
-        raise RuntimeError("MOSS-Image requires native BF16 GPU (L4/A100)")
+        print(
+            f"[T4-COMPAT] Non-native BF16 GPU detected; using TE={te_variant} + lowvram={use_lowvram}.",
+            flush=True,
+        )
+    else:
+        print(f"Selected TE={te_variant} | lowvram={use_lowvram}", flush=True)
 
     print("=== [2/5] Install / Check ComfyUI ===", flush=True)
     ensure_comfyui()
@@ -315,8 +328,11 @@ def main() -> None:
     if not server_ready():
         log_path = Path("/content/comfyui.log")
         log_f = open(log_path, "ab")
+        comfy_cmd = [sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"]
+        if use_lowvram:
+            comfy_cmd.append("--lowvram")
         proc = subprocess.Popen(
-            [sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"],
+            comfy_cmd,
             cwd=str(COMFY),
             stdout=log_f,
             stderr=subprocess.STDOUT,
