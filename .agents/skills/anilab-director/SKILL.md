@@ -56,10 +56,11 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
    - Krea 2: `bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45`
    - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45`
    - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45`
-3. Run the matching script with `--timeout 600` (so quiet `pip install` steps do not trip the 30s default timeout):
+3. Run the matching script with `--timeout 600` (or `900` for T4 MOSS/Qwen; never attach `trap EXIT` teardown to the render command itself so a 10m command timeout never kills the VM before download):
    - `colab exec -s <session> --timeout 600 -f scripts/run_krea2_6lora.py`
-   - `colab exec -s <session> --timeout 600 -f scripts/run_moss.py`
+   - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py`
    - `colab exec -s <session> --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
+   - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py` (Qwen-Image-2.1-Turbo second-pass surgical edit, T4 ~3 min / 0.07 CU, native ComfyUI `TextEncodeQwenImage21`, up to 10 reference images `<image1>`..`<image10>`)
 4. Download outputs (`01-seed-<seed>.png`, `01-seed-<seed>.json`, `workflow_api.json`, `preview.jpg`, `summary.json`).
 5. **Mandatory teardown**:
    ```bash
@@ -67,14 +68,18 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
    ```
    Confirm the output reports `Active assignments: 0` and `Usage rate: 0.00/hr`, and note the remaining compute-unit balance.
 
-### Step 4: Archive to Google Drive, inspect & measure
+### Step 4: Archive to Google Drive, strict inspect & measure
 1. Upload each completed run folder (`PNG` + `JSON` + `workflow_api.json` + `preview.jpg`) under Google Drive `AniLab/Generations/<YYYYMMDD-HHMMSS-<slug>>/`.
-2. Inspect every output PNG directly (framing, anatomy/hands, text legibility, lighting contrast, stray pseudo-text or artifacts).
+2. **Strict visual audit (NEVER skip detail checks)**:
+   - Inspect the full PNG for framing, lighting contrast, text legibility, and stray pseudo-text.
+   - **Mandatory close-up audit**: Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), and **face/head occlusion** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any anatomy or prop-clipping defect exists, call it out explicitly instead of glossing over it.
 3. When diagnosing lighting/exposure or comparing against a reference, run `.agents/skills/prompt-craft/scripts/probe.py` (or `verify.py` for reference diff).
-4. Report results concisely with Drive links, exact resolution, elapsed time, and verified `0.00/hr` billing status.
+4. Report results concisely with Drive links, exact resolution, elapsed time, honest defect notes (if any), and verified `0.00/hr` billing status.
 
-### Step 5: Single-variable iteration
-Never rewrite the whole prompt. Use `prompt-craft`'s `references/symptoms.md` to map the visual defect to a single sentence, keep the seed and base prompt intact, and change **only one variable**. Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
+### Step 5: Single-variable iteration & Qwen-Image-2.1 second-pass retouch
+- **Prompt iteration**: Never rewrite the whole prompt. Use `prompt-craft`'s `references/symptoms.md` to map the visual defect to a single sentence, keep the seed and base prompt intact, and change **only one variable**.
+- **Surgical local retouch (Golden Pipeline: MOSS → Qwen-Image-2.1-Turbo)**: When composition, lighting, and typography are already strong but a local region has a structural/hand/prop defect, run `scripts/run_qwen_edit.py` (`Qwen-Image-2.1-Turbo`, 8 steps, CFG 1.0, `resolution=0`) with an explicit preservation + local-fix instruction referencing `<image1>`, then re-run the Step 4 close-up audit.
+- Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
 
 ## Guardrails
 - Follow `AGENTS.md`: open-source first, keep large weights/PNGs/secrets out of Git commits, and preserve generation JSON alongside every PNG.

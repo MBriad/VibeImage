@@ -6,12 +6,12 @@
 
 [中文](README.md) | English
 
-A headless batch-generation engineering workspace for **Anima**, **Krea 2**, **MOSS-Image**, and **LoRA** stacks. Source code, configs, notebooks, and Agent skills live in this repository; full-resolution PNGs, metadata JSONs, model weights, LoRAs, banner layout tools, and PDF field guides live in Google Drive under `AniLab/`.
+A headless batch-generation and second-pass editing workspace for **Anima**, **Krea 2**, **MOSS-Image**, **Qwen-Image-2.1**, and **LoRA** stacks. Source code, configs, notebooks, and Agent skills live in this repository; full-resolution PNGs, metadata JSONs, model weights, LoRAs, banner layout tools, and PDF field guides live in Google Drive under `AniLab/`.
 
 ## More Verified Outputs
 
 <p align="center">
-  <img src="assets/showcase/engine-strip.jpg" alt="Stylized Action Miyabi, Krea 2 Pulse Attractor, and Character Reference Sheet" width="100%">
+  <img src="assets/showcase/engine-strip.jpg" alt="Stylized Action Miyabi, Krea 2 Pulse Attractor, and ZZZ Cunning Hares MOSS Poster" width="100%">
 </p>
 
 ## Repository Structure
@@ -34,7 +34,8 @@ VibeImage/
 │   ├── colab_gpu_grabber.sh            # Priority GPU allocator (A100/L4/T4) & 0.00/hr safe stopper
 │   ├── colab_ssh_tunnel.sh             # Official Colab SSH port-forward tunnel
 │   ├── run_krea2_6lora.py              # Krea 2 Turbo 6-LoRA dual-recipe headless runner
-│   ├── run_moss.py                     # MOSS-Image SFT headless runner
+│   ├── run_moss.py                     # MOSS-Image SFT headless runner (auto T4 w4a8 + --lowvram)
+│   ├── run_qwen_edit.py                # Qwen-Image-2.1-Turbo native headless editor (T4 ~3m / 0.07 CU, up to 10 refs)
 │   ├── run_anima.py                    # Anima (base/aesthetic/turbo) headless runner
 │   ├── Colab-Tunnel.cmd
 │   └── make_krea2_moss_guide.py
@@ -68,20 +69,25 @@ bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 -
 colab exec -s krea2-6lora --timeout 600 -f scripts/run_krea2_6lora.py
 bash scripts/colab_gpu_grabber.sh -s krea2-6lora --stop
 
-# 2) MOSS-Image SFT (A100 -> L4)
-bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s anilab-moss --retries 10 --interval 45
-colab exec -s anilab-moss --timeout 600 -f scripts/run_moss.py
+# 2) MOSS-Image SFT (L4 -> A100 -> T4; T4 auto-selects w4a8 + --lowvram)
+bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45
+colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py
 bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop
 
-# 3) Anima (T4 works out of the box, defaults to base profile)
+# 3) Qwen-Image-2.1-Turbo surgical second-pass edit (T4 ~3 min / 0.07 CU)
+bash scripts/colab_gpu_grabber.sh --gpus "L4,T4" -s anilab-qwen --retries 5 --interval 30
+colab exec -s anilab-qwen --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py
+bash scripts/colab_gpu_grabber.sh -s anilab-qwen --stop
+
+# 4) Anima (T4 works out of the box, defaults to base profile)
 bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45
 colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py
 bash scripts/colab_gpu_grabber.sh -s anilab-anima --stop
 
-# 4) Open the offline comparison gallery (drop or pick your Generations/ folder)
+# 5) Open the offline comparison gallery (drop or pick your Generations/ folder)
 python3 -m http.server -d web 8080
 
-# 5) Run repository integrity checks
+# 6) Run repository integrity checks
 uv run tests/verify.py
 ```
 
@@ -102,6 +108,7 @@ This project is built on the following open-source tools, models, and community 
 ### Open-Weight Models & Community LoRAs
 - [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) (`base v1.0` / `aesthetic v1.1` / `turbo v1.2b`)
 - [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image) (`OpenMOSS-Team/MOSS-Image-SFT`)
+- [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) (`Qwen/Qwen-Image-2.1-Turbo` native editing & multi-ref)
 - [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) (`Krea 2 Turbo`)
 - [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) (`notebooks/h3_video.ipynb`)
 - Community LoRA authors on Civitai (exact model & version IDs listed in [`data/lora/moss/moss_loras_manifest.json`](data/lora/moss/moss_loras_manifest.json) and [`data/lora/krea2/krea2_loras_manifest.json`](data/lora/krea2/krea2_loras_manifest.json))
