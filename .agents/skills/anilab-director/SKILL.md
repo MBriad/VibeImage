@@ -70,11 +70,11 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
 
 ### Step 4: Archive to Google Drive, strict inspect & measure
 1. Upload each completed run folder (`PNG` + `JSON` + `workflow_api.json` + `preview.jpg`) under Google Drive `AniLab/Generations/<YYYYMMDD-HHMMSS-<slug>>/`.
-2. **Strict visual audit (NEVER skip detail checks)**:
-   - Inspect the full PNG for framing, lighting contrast, text legibility, and stray pseudo-text.
-   - **Mandatory close-up audit**: Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), and **face/head occlusion** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any anatomy or prop-clipping defect exists, call it out explicitly instead of glossing over it.
-3. When diagnosing lighting/exposure or comparing against a reference, run `.agents/skills/prompt-craft/scripts/probe.py` (or `verify.py` for reference diff).
-4. Report results concisely with Drive links, exact resolution, elapsed time, honest defect notes (if any), and verified `0.00/hr` billing status.
+2. **Strict visual audit (NEVER skip detail checks or `prompt-craft` criteria)**:
+   - Run `.agents/skills/prompt-craft/scripts/verify.py REF OUT` (when a reference exists) or `probe.py OUT` (for originals).
+   - **Restate & check off `prompt-craft` criteria explicitly**: (a) 一图一主张 & 「有没有不该在那里或该在却不在的东西」, (b) `prompt-craft` 手过八条（主张/明度/暗亮隔离/光向衰减/三分构图/色彩≤10%点缀/材质可见行为/零形容词空转）.
+   - **Mandatory 100% close-up crop audit** (via `crop.py` or Pillow): Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), **face/head occlusion**, and **text edges** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any defect exists, report it honestly and map the fix via `prompt-craft/references/symptoms.md`.
+3. Report results concisely with Drive links, exact resolution, elapsed time, `prompt-craft` checklist & `probe.py`/`verify.py` metrics, honest defect notes (if any), and verified `0.00/hr` billing status.
 
 ### Step 5: Single-variable iteration & Qwen-Image-2.1 second-pass retouch
 - **Prompt iteration**: Never rewrite the whole prompt. Use `prompt-craft`'s `references/symptoms.md` to map the visual defect to a single sentence, keep the seed and base prompt intact, and change **only one variable**.
