@@ -10,18 +10,24 @@
 - Keep core generation and editing usable without a paid image API or provider key. For a constrained change such as lamp reflections, try a mask-based edit before adding a large model. Keep the source image and record the edit settings.
 - Proprietary image services such as Nano Banana are opt-in. Never switch to one automatically when a local or Colab job fails. Keep hosted compute and storage replaceable.
 
-## Generation workflow & strict `prompt-craft` compliance
+## Generation workflow & strict `prompt-craft` (`v11.0`) compliance
 
-- For any request to generate, test, retouch, or iterate on an anime illustration, poster, or character visual (Anima, MOSS, Krea 2, or Qwen-Image-2.1), **you MUST read and strictly follow both `.agents/skills/anilab-director/SKILL.md` and `.agents/skills/prompt-craft/SKILL.md`** (plus the relevant `references/*.md` such as `eye.md`, `graphic-design.md`, `reverse-engineer.md`, `reverse-patterns.md`, `symptoms.md`, and `moss-rules.md`).
-- **Mandatory `prompt-craft` script & test pipeline (never skip)**:
-  - **Reference-based / reverse-engineering**: run `design_scan.py` → `align_bboxes.py grid/verify` → `lint.py` (14 gates, 0 FAIL) → `compile_prompt.py`.
-  - **Original MOSS Layout / Caption**: run `lint.py` (14 gates, 0 FAIL) → `preview.py` → `compile_prompt.py`.
-  - **Post-render tests**: run `verify.py REF OUT` (when a reference image exists) or `probe.py OUT` (for originals), AND inspect 100% close-up crops (via `crop.py` or Pillow) of **every hand/finger, hand-to-prop contact, face/head occlusion, and text edge**.
-- **Mandatory skill restatement during image review (审图复述纪律)**:
-  - Whenever auditing a generated or edited image, **explicitly restate and check off `prompt-craft`'s core review criteria** in the audit:
-    1. **第一原则（「一图一主张」）** & **终极一问（「有没有不该在那里、或该在却不在的东西」）**；
-    2. **`prompt-craft` 手过八条**：(1) 唯一主张、(2) 眯眼明度结构、(3) 暗部最亮仍暗于亮部最暗、(4) 光的方向与衰减、(5) 三分之一/非居中构图、(6) 色彩四角色与点缀色 ≤10%、(7) 材质可见行为与细节分层、(8) 零形容词空转；
-    3. **100% 局部放大核验**：逐只手点数手指、检查手与道具（车把/刹把/瓶身/武器）穿模、面部遮挡与文字拼写；
-    4. **缺陷定位**：发现任何瑕疵必须如实指出，并按 `prompt-craft/references/symptoms.md` 映射到单句单变量修改或 `scripts/run_qwen_edit.py`（`Qwen-Image-2.1-Turbo`）外科手术二修。
-- `anilab-director` handles the 3–4 question interview, engine/LoRA selection from `data/`, Colab CLI execution (`scripts/colab_gpu_grabber.sh` + `scripts/run_*.py`), Drive archival, and mandatory `0.00/hr` teardown.
+- For any request to generate, test, retouch, or iterate on an anime illustration, poster, or character visual (Anima, MOSS, Krea 2, or Qwen-Image-2.1), **you MUST read and strictly follow both `.agents/skills/anilab-director/SKILL.md` and `.agents/skills/prompt-craft/SKILL.md`** (`v11.0`, Director-First) plus the relevant `references/*.md` (such as `director-core.md`, `moss-layout.md`, `reverse-engineer.md`, `micro-anatomy.md`, `anime-ip-pack.md`, `multi-engine-guide.md`, and `critique-and-rules.md`).
+- **Mandatory `prompt-craft v11.0` script & test pipeline (never skip)**:
+  - **MOSS-Light** (single no-text scene): `lint.py --mode light` → `deliver_prompt.py --mode light` (both exit `0`, `[GATE PASS · LIGHT]`).
+  - **MOSS-Spatial / Posters / Multi-character / `--swap`**: `frustum_preview.py` (when Tier A 3D) → `lint.py --mode spatial` → `deliver_prompt.py --mode spatial` (or `batch_deliver.py` for batches; exit `0`, `[GATE PASS]`).
+  - **Non-MOSS engines (`anima`, `novelai`, `gemini`, `flux`, `mj`)**: follow `references/multi-engine-guide.md` and run `non_moss_check.py --engine <name>` (zero MOSS leakage).
+  - **Post-update sanity check**: run `uv run --with numpy --with pillow python3 -B .agents/skills/prompt-craft/scripts/health_check.py` (expect `FAIL=0`).
+- **Mandatory skill restatement during image review (审图复述纪律 · `references/critique-and-rules.md`)**:
+  - Whenever auditing a generated or edited image, **explicitly restate and check off `prompt-craft v11.0`'s criteria**:
+    1. **交付前自审门禁 `P1–P8`**：实测完备、画幅与拆框、象限与遮挡、IP 词库、去画风与截止线、文本与唯一性、零反噬、门禁退出码 `0`；
+    2. **六项一票否决审图单 `V1–V6`**（任一命中直接 FAIL，总分封顶 ≤ 6.5）：
+       - **V1 解剖与手部**（200% 裁切放大查手指数量、拇指方向、左右手归属、肩肘与持物/车把/刹把接触穿模）
+       - **V2 姿态与朝向**（正侧背、头颈俯仰、表情与遮挡动作）
+       - **V3 几何与比例**（机位俯仰、头身比、景别占比、脚底落点与道具方向）
+       - **V4 主体身份与标志特征**（发色发型、光环规则、多主体不串色、顶饰不切顶）
+       - **V5 影调与画风/媒介**（暗部层次、明暗截止线、冲光透洗、色盘与原生媒介）
+       - **V6 文字与干净度**（拼写、乱码、多余异物/数量溢出、边缘裁切）
+    3. **根因分诊与止损**：命中问题时按 `critique-and-rules.md` 分诊为 **A（3D/BBox）/ B（Caption 冲突）/ C（采样/Seed）/ D（否定反噬）**，优先 1 轮减法微创（`--lock-against`），必要时切 `scripts/run_qwen_edit.py`（`Qwen-Image-2.1-Turbo`）外科手术二修。
+- `anilab-director` handles the interview, engine/LoRA selection from `data/`, Colab CLI execution (`scripts/colab_gpu_grabber.sh` + `scripts/run_*.py`), Drive archival, and mandatory `0.00/hr` teardown.
 

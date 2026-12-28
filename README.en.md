@@ -102,7 +102,7 @@ This project is built on the following open-source tools, models, and community 
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — `RealESRGAN_x4plus_anime_6B` anime upscaler
 
 ### Bilibili Creator Tutorials & Prompt Engineering
-- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft) (`v10.3`, vendored under `.agents/skills/prompt-craft/`) — 7-dimension prompt framework, 14-gate `lint.py`, MOSS Layout compilation rules, empirical `G1–G106` casebook, `probe.py`/`verify.py` quantitative diagnostics, and the Bilibili MOSS 5-LoRA stack reference
+- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft) (`v11.0` Director-First, synced under `.agents/skills/prompt-craft/`) — `lint.py` / `deliver_prompt.py` / `batch_deliver.py` / `frustum_preview.py` gates, `P1–P8` pre-delivery checks, `V1–V6` one-vote-veto image review sheet, A/B/C/D root-cause triage, `health_check.py` regression suite, and the Bilibili MOSS 5-LoRA stack reference
 - **Bilibili Krea 2 Anime Workflow Breakdown** — source of the `01 PULSE ATTRACTOR` & `07 CRYSTALLINE UNFOLDING` dual-recipe structure and 6-LoRA stacking weights (see [`data/lora/krea2/`](data/lora/krea2/))
 
 ### Open-Weight Models & Community LoRAs

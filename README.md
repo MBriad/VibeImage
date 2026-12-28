@@ -101,7 +101,7 @@ uv run tests/verify.py
 - [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) — `RealESRGAN_x4plus_anime_6B` 二次元超分模型
 
 ### B站 UP 主教程与提示词工程
-- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft)（`v10.3`，已内置于 `.agents/skills/prompt-craft/`）— 七维提示词框架、14 道自检关 `lint.py`、MOSS Layout 编译规范、`G1–G106` 实测规则与 `probe.py`/`verify.py` 量化复盘工具，以及 B站 MOSS 5-LoRA 配方参考
+- [Luxvanyu/prompt-craft](https://github.com/Luxvanyu/prompt-craft)（`v11.0` Director-First，已同步至 `.agents/skills/prompt-craft/`）— `lint.py` / `deliver_prompt.py` / `batch_deliver.py` / `frustum_preview.py` 门禁、`P1–P8` 交付自审、`V1–V6` 一票否决审图单、A/B/C/D 根因分诊、`health_check.py` 全量回归体检，以及 B站 MOSS 5-LoRA 配方参考
 - **B站 Krea 2 二次元工作流拆解教程** — `01 PULSE ATTRACTOR` 与 `07 CRYSTALLINE UNFOLDING` 双配方及 6-LoRA 叠层思路来源（详见 [`data/lora/krea2/`](data/lora/krea2/)）
 
 ### 开源模型与社区 LoRA

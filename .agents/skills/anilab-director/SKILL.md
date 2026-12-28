@@ -7,12 +7,12 @@ description: Interactive art-direction and execution workflow for AniLab / VibeI
 
 Turn a one-line visual idea into a verified, reproducible render while keeping creative direction in the user's hands and technical parameters in the agent's hands.
 
-## Division of Responsibility with `prompt-craft`
+## Division of Responsibility with `prompt-craft` (`v11.0`)
 
-- **`prompt-craft`** (`.agents/skills/prompt-craft/SKILL.md`): *writes, lints, compiles, and quantitatively diagnoses* prompts (`lint.py`, `compile_prompt.py`, `translate.py`, `probe.py`, `verify.py`, 7-dimension framework, Halo rule, anti-default checklist). It explicitly does **not** render images.
+- **`prompt-craft`** (`.agents/skills/prompt-craft/SKILL.md`, `v11.0` Director-First): *writes, lints, compiles, and audits* prompts (`lint.py`, `frustum_preview.py`, `deliver_prompt.py`, `batch_deliver.py`, `non_moss_check.py`, `health_check.py`, P1–P8 pre-delivery gates, and V1–V6 image review). It explicitly does **not** render images.
 - **`anilab-director`** (this skill): *interviews, picks engine/LoRAs, confirms, executes on Colab CLI, archives to Drive, and guarantees `0.00/hr` teardown*.
 
-Always invoke `prompt-craft` for prompt drafting, MOSS Layout compilation, Krea 2 translation, and post-render quantitative diagnostics instead of improvising prompts from scratch.
+Always invoke `prompt-craft` (`v11.0`) for prompt drafting, MOSS-Light/Spatial delivery, non-MOSS formatting, and post-render V1–V6 audits instead of improvising prompts from scratch.
 
 ## Workflow
 
@@ -70,15 +70,14 @@ Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—
 
 ### Step 4: Archive to Google Drive, strict inspect & measure
 1. Upload each completed run folder (`PNG` + `JSON` + `workflow_api.json` + `preview.jpg`) under Google Drive `AniLab/Generations/<YYYYMMDD-HHMMSS-<slug>>/`.
-2. **Strict visual audit (NEVER skip detail checks or `prompt-craft` criteria)**:
-   - Run `.agents/skills/prompt-craft/scripts/verify.py REF OUT` (when a reference exists) or `probe.py OUT` (for originals).
-   - **Restate & check off `prompt-craft` criteria explicitly**: (a) 一图一主张 & 「有没有不该在那里或该在却不在的东西」, (b) `prompt-craft` 手过八条（主张/明度/暗亮隔离/光向衰减/三分构图/色彩≤10%点缀/材质可见行为/零形容词空转）.
-   - **Mandatory 100% close-up crop audit** (via `crop.py` or Pillow): Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), **face/head occlusion**, and **text edges** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any defect exists, report it honestly and map the fix via `prompt-craft/references/symptoms.md`.
-3. Report results concisely with Drive links, exact resolution, elapsed time, `prompt-craft` checklist & `probe.py`/`verify.py` metrics, honest defect notes (if any), and verified `0.00/hr` billing status.
+2. **Strict visual audit (NEVER skip detail checks or `prompt-craft v11.0` criteria)**:
+   - **Restate & check off `references/critique-and-rules.md` explicitly**: `P1–P8` pre-delivery gates + `V1–V6` one-vote-veto review sheet (V1 解剖与手部 / V2 姿态与朝向 / V3 几何与比例 / V4 主体身份与标志特征 / V5 影调与画风/媒介 / V6 文字与干净度).
+   - **Mandatory 200% close-up crop audit** (via Pillow): Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), **face/head occlusion**, and **text edges** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any defect exists, report it honestly and triage it as **A / B / C / D**.
+3. Report results concisely with Drive links, exact resolution, elapsed time, `V1–V6` checklist, honest defect notes (if any), and verified `0.00/hr` billing status.
 
 ### Step 5: Single-variable iteration & Qwen-Image-2.1 second-pass retouch
-- **Prompt iteration**: Never rewrite the whole prompt. Use `prompt-craft`'s `references/symptoms.md` to map the visual defect to a single sentence, keep the seed and base prompt intact, and change **only one variable**.
-- **Surgical local retouch (Golden Pipeline: MOSS → Qwen-Image-2.1-Turbo)**: When composition, lighting, and typography are already strong but a local region has a structural/hand/prop defect, run `scripts/run_qwen_edit.py` (`Qwen-Image-2.1-Turbo`, 8 steps, CFG 1.0, `resolution=0`) with an explicit preservation + local-fix instruction referencing `<image1>`, then re-run the Step 4 close-up audit.
+- **Prompt iteration**: Never rewrite the whole prompt. Follow `prompt-craft/references/critique-and-rules.md` **A/B/C/D** root-cause triage and change only 1–2 sentences with `--lock-against <orig.json>`.
+- **Surgical local retouch (Golden Pipeline: MOSS → Qwen-Image-2.1-Turbo)**: When composition, lighting, and typography are already strong but a local region has a structural/hand/prop defect, run `scripts/run_qwen_edit.py` (`Qwen-Image-2.1-Turbo`, 8 steps, CFG 1.0, `resolution=0`) with an explicit preservation + local-fix instruction referencing `<image1>`, then re-run the Step 4 `V1–V6` + 200% close-up audit.
 - Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
 
 ## Guardrails
