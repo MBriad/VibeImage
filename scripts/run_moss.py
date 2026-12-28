@@ -15,6 +15,8 @@ Optional environment overrides (pass with --env KEY=VAL):
     ANILAB_SLG        SkipLayerGuidance single_layers (default: "22", empty to disable)
     ANILAB_VARIANT    sft_int8 | base_int8 | sft_bf16 | base_bf16 (default: sft_int8)
     ANILAB_TE         int8_convrot | w4a8_gptq | bf16 (default: int8_convrot)
+    ANILAB_INPUT_IMAGE Optional input image path for img2img LoRA style-wash (e.g. from ModelScope)
+    ANILAB_DENOISE    KSampler denoise strength when input_image is set (default: 0.45)
 """
 
 from __future__ import annotations
@@ -143,12 +145,17 @@ def load_jobs() -> list[dict]:
             "sampler_name": os.environ.get("ANILAB_SAMPLER", "euler"),
             "scheduler": os.environ.get("ANILAB_SCHEDULER", "sgm_uniform"),
             "slg_layers": os.environ.get("ANILAB_SLG", "22").strip(),
+            "input_image": os.environ.get("ANILAB_INPUT_IMAGE", "").strip(),
+            "denoise": float(os.environ.get("ANILAB_DENOISE", "0.45")),
             "loras": [],
         }
     ]
 
 
 def build_moss_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -> dict:
+    input_image = str(job.get("input_image") or "").strip()
+    denoise = float(job.get("denoise", 0.45 if input_image else 1.0))
+
     graph = {
         "1": {
             "class_type": "UNETLoader",
@@ -170,11 +177,24 @@ def build_moss_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) ->
             "class_type": "CLIPTextEncode",
             "inputs": {"text": job.get("negative_prompt", ""), "clip": ["20", 0]},
         },
-        "6": {
+    }
+
+    if input_image:
+        graph["7"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": Path(input_image).name},
+        }
+        graph["8"] = {
+            "class_type": "VAEEncode",
+            "inputs": {"pixels": ["7", 0], "vae": ["21", 0]},
+        }
+        latent_ref = ["8", 0]
+    else:
+        graph["6"] = {
             "class_type": "EmptyFlux2LatentImage",
             "inputs": {"width": int(job["width"]), "height": int(job["height"]), "batch_size": 1},
-        },
-    }
+        }
+        latent_ref = ["6", 0]
 
     model_ref = ["1", 0]
     for idx, lora in enumerate(job.get("loras", []), 1):
@@ -212,13 +232,13 @@ def build_moss_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) ->
             "model": model_ref,
             "positive": ["4", 0],
             "negative": ["5", 0],
-            "latent_image": ["6", 0],
+            "latent_image": latent_ref,
             "seed": int(job["seed"]),
             "steps": int(job.get("steps", 30)),
             "cfg": float(job.get("cfg", 3.0)),
             "sampler_name": job.get("sampler_name", "euler"),
             "scheduler": job.get("scheduler", "sgm_uniform"),
-            "denoise": 1.0,
+            "denoise": denoise,
         },
     }
     graph["17"] = {
@@ -350,10 +370,25 @@ def main() -> None:
     print("ComfyUI ready at", HOST, flush=True)
 
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
+    input_dir = COMFY / "input"
+    input_dir.mkdir(parents=True, exist_ok=True)
     summary = []
     for idx, job in enumerate(jobs, 1):
         t0 = time.monotonic()
-        print(f"\n[{idx}/{len(jobs)}] Running {job['id']} ({job['width']}x{job['height']})...", flush=True)
+        input_image = str(job.get("input_image") or "").strip()
+        if input_image:
+            src_input = Path(input_image)
+            if not src_input.exists():
+                alt = input_dir / src_input.name
+                if not alt.exists():
+                    raise FileNotFoundError(f"input_image not found: {src_input}")
+                src_input = alt
+            dest_input = input_dir / src_input.name
+            if src_input.resolve() != dest_input.resolve():
+                shutil.copy2(src_input, dest_input)
+            print(f"\n[{idx}/{len(jobs)}] Running img2img {job['id']} (denoise={job.get('denoise', 0.45)}, src={src_input.name})...", flush=True)
+        else:
+            print(f"\n[{idx}/{len(jobs)}] Running {job['id']} ({job['width']}x{job['height']})...", flush=True)
         graph = build_moss_graph(job, dit_name, clip_name, vae_name)
         resp = api_post("/prompt", {"prompt": graph, "client_id": str(uuid.uuid4())})
         prompt_id = resp["prompt_id"]
@@ -411,6 +446,8 @@ def main() -> None:
             sampler=job.get("sampler_name", "euler"),
             scheduler=job.get("scheduler", "sgm_uniform"),
             slg_layers=job.get("slg_layers", "22"),
+            input_image=Path(input_image).name if input_image else "",
+            denoise=float(job.get("denoise", 0.45 if input_image else 1.0)),
             loras=job.get("loras", []),
             weights={"diffusion_models": dit_name, "text_encoders": clip_name, "vae": vae_name},
             image=target.name,
