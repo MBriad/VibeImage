@@ -48,20 +48,21 @@ Before touching any GPU, present a short summary containing:
 
 Wait for the user to approve or tweak before allocating compute.
 
-### Step 3: Execute headlessly (ModelScope API-Inference first; Colab T4-only)
-Prefer **ModelScope `API-Inference`** (`scripts/run_modelscope_api.py`, reads `MODELSCOPE_API_TOKEN` from env only, supports `openmoss/MOSS-Image-SFT`, `krea/Krea-2-Turbo`, `Qwen/Qwen-Image-2.1-Turbo`, and up to 6 ModelScope LoRAs, ~12–35s, 0 Colab CU).
-
-When using Colab CLI (for local custom Civitai LoRAs or ComfyUI graphs), **always use `--gpus "T4"` only** (never A100/L4) and always stop the runtime on exit:
-
-1. Ensure LoRA weights are verified locally (or on the VM) with 8-byte `.safetensors` header + JSON checks before allocating a GPU so compute units are never wasted while waiting on downloads.
-2. Allocate T4 GPU:
-   - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30`
-   - Qwen-Image-2.1-Turbo: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30`
-   - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30`
-3. Run the matching script with `--timeout 600` (or `900` for T4 MOSS/Qwen; never attach `trap EXIT` teardown to the render command itself so a 10m command timeout never kills the VM before download):
-   - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py`
-   - `colab exec -s <session> --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
-   - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py` (Qwen-Image-2.1-Turbo second-pass surgical edit, T4 ~3 min / 0.07 CU, native ComfyUI `TextEncodeQwenImage21`, up to 10 reference images `<image1>`..`<image10>`)
+### Step 3: Execute headlessly (Default: ModelScope Draft → Colab T4 Private LoRA `img2img`)
+1. **Stage 1 — Fast Draft & Edit on ModelScope `API-Inference` (~12–35s, 0 Colab CU)**:
+   - Use `scripts/run_modelscope_api.py` (reads `MODELSCOPE_API_TOKEN` from env only; supports `openmoss/MOSS-Image-SFT`, `krea/Krea-2-Turbo`, `Qwen/Qwen-Image-2.1-Turbo` T2I/Edit via `--image-url`, and up to 6 **public** ModelScope LoRAs).
+   - Iterate cheaply until composition, pose, and typography pass `V1–V6` (remember: ModelScope API rejects `PRIVATE` LoRA repos and has a 4000-char prompt limit; always pass `--size` on edits to preserve aspect ratio).
+2. **Stage 2 — Private / Civitai LoRA Style-Wash on Colab T4 (`img2img`, `denoise 0.4–0.5`, ~5m / ~0.20 CU)**:
+   - **Always use `--gpus "T4"` only** (never A100/L4) and always stop the runtime on exit.
+   - Verify LoRA weights with 8-byte `.safetensors` header + JSON checks before allocating a GPU. For `colab upload` on files >50 MB, split into 20 MB chunks with retries and concatenate on the VM.
+   - Allocate T4 GPU:
+     - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30`
+     - Qwen-Image-2.1-Turbo: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30`
+     - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30`
+   - Run the matching script with `--timeout 600` (or `900` for T4 MOSS/Qwen; never attach `trap EXIT` teardown to the render command itself so a 10m command timeout never kills the VM before download):
+     - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py` (supports `input_image` + `denoise` for `img2img` style-wash)
+     - `colab exec -s <session> --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
+     - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py` (Qwen-Image-2.1-Turbo second-pass surgical edit, T4 ~3 min / 0.07 CU, native ComfyUI `TextEncodeQwenImage21`, up to 10 reference images `<image1>`..`<image10>`)
 4. Download outputs (`01-seed-<seed>.png`, `01-seed-<seed>.json`, `workflow_api.json`, `preview.jpg`, `summary.json`).
 5. **Mandatory teardown**:
    ```bash

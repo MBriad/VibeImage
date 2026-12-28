@@ -63,17 +63,18 @@ VibeImage/
 
 ## 常用命令
 
-默认策略：**ModelScope `API-Inference` 优先**（~30s / 0 CU，支持公开 LoRA 与 Qwen 二修）；需要跑 Google Drive 里的**私有/Civitai LoRA** 时，**Colab 严格仅使用 `T4`**。
+默认策略：**ModelScope 抽卡 → Colab T4 私有 LoRA `img2img` 洗画风**（阶段 1：`API-Inference` ~30s / 0 CU 抽构图排版与 Qwen 二修；阶段 2：满意底图交由 `run_moss.py` 在 **Colab `T4`** 上以 `denoise 0.4–0.5` 套 Drive 里的私有/Civitai LoRA 收尾，约 5 分钟 / `0.20 CU`）。
 
 ```bash
-# 0) ModelScope API-Inference 主力生图与二修（0 CU，需先 export MODELSCOPE_API_TOKEN）
+# 阶段 1) ModelScope API-Inference 免费抽卡与二修（0 CU，需先 export MODELSCOPE_API_TOKEN）
 python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --seed 408612 --id ms_moss_demo
 # 叠加魔搭社区公开 LoRA（最多 6 个）
 python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --loras '{"violetzzzz/MOSS-SFT-void_0": 0.8}' --id ms_moss_lora
 # Qwen-Image-2.1-Turbo 局部二修（建议显式传 --size 保持原比例）
 python3 scripts/run_modelscope_api.py --model Qwen/Qwen-Image-2.1-Turbo --image-url "https://..." --prompt "Fix title text..." --size 1152x1536 --id ms_qwen_edit
 
-# 1) Colab T4 — MOSS-Image SFT + 私有/Civitai 5-LoRA 配方
+# 阶段 2) Colab T4 — MOSS-Image SFT + 私有/Civitai LoRA（支持 txt2img 或 img2img 洗画风）
+#   注：job JSON 中填入 input_image 与 denoise (0.4~0.5) 即可启用洗画风模式
 bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30
 colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py
 bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop

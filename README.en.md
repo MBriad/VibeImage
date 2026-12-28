@@ -64,17 +64,18 @@ VibeImage/
 
 ## Quick Start
 
-Default policy: **ModelScope `API-Inference` first** (~30s / 0 CU, public LoRAs & Qwen edits); when running **private / Civitai LoRAs** stored in Google Drive, **use Colab strictly with `--gpus "T4"`**.
+Default pipeline: **ModelScope Draft → Colab T4 Private LoRA `img2img` Style-Wash** (Stage 1: `API-Inference` ~30s / 0 CU for fast composition/text drafts & Qwen edits; Stage 2: feed the winning draft into `run_moss.py` on **Colab `T4`** with `denoise 0.4–0.5` to apply private/Civitai LoRAs from Drive, ~5 min / `0.20 CU`).
 
 ```bash
-# 0) ModelScope API-Inference primary runner (0 CU, requires MODELSCOPE_API_TOKEN)
+# Stage 1) ModelScope API-Inference free draft & edit (0 CU, requires MODELSCOPE_API_TOKEN)
 python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --seed 408612 --id ms_moss_demo
 # With public ModelScope-hosted LoRAs (up to 6)
 python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --loras '{"violetzzzz/MOSS-SFT-void_0": 0.8}' --id ms_moss_lora
 # Qwen-Image-2.1-Turbo surgical edit (always pass --size to keep original aspect ratio)
 python3 scripts/run_modelscope_api.py --model Qwen/Qwen-Image-2.1-Turbo --image-url "https://..." --prompt "Fix title text..." --size 1152x1536 --id ms_qwen_edit
 
-# 1) Colab T4 — MOSS-Image SFT + private/Civitai 5-LoRA stack
+# Stage 2) Colab T4 — MOSS-Image SFT + private/Civitai LoRAs (txt2img or img2img style-wash)
+#   Tip: set input_image and denoise (0.4–0.5) in the job JSON to run style-wash mode
 bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30
 colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py
 bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop
