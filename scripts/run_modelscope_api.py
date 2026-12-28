@@ -12,7 +12,7 @@ Verified live models (zero Colab CU):
     - openmoss/MOSS-Image-SFT      (MOSS-Image SFT, ~12s)
     - openmoss/MOSS-Image-Base     (MOSS-Image Base)
     - krea/Krea-2-Turbo            (Krea 2 Turbo)
-    - Qwen/Qwen-Image-2.1-Turbo    (Qwen-Image 2.1 Turbo)
+    - Qwen/Qwen-Image-2.1-Turbo    (Qwen-Image 2.1 Turbo T2I & Edit)
     - Qwen/Qwen-Image-2.1          (Qwen-Image 2.1)
     - Tongyi-MAI/Z-Image-Turbo     (Z-Image Turbo)
 
@@ -24,10 +24,17 @@ Examples:
         --size 1152x1536 --seed 408612 --id ms_furina_fontaine \
         --out-dir /tmp/ms_out
 
-    # With up to 6 ModelScope-hosted LoRAs:
+    # Image editing (always pass --size to preserve aspect ratio, e.g. 1152x1536):
+    python3 scripts/run_modelscope_api.py \
+        --model Qwen/Qwen-Image-2.1-Turbo \
+        --image-url "https://example.com/input.png" \
+        --prompt "Fix the title text to FONTAINE and refine the left hand." \
+        --size 1152x1536 --id ms_furina_edit --out-dir /tmp/ms_out
+
+    # With up to 6 public ModelScope-hosted LoRAs:
     python3 scripts/run_modelscope_api.py \
         --model openmoss/MOSS-Image-SFT \
-        --prompt "..." --loras '{"owner/lora-repo": 0.6}'
+        --prompt "..." --loras '{"violetzzzz/MOSS-SFT-void_0": 0.8}'
 """
 
 from __future__ import annotations
@@ -86,6 +93,7 @@ def generate(
     seed: int | None = None,
     steps: int | None = None,
     guidance: float | None = None,
+    image_urls: list[str] | None = None,
     loras: dict[str, float] | None = None,
     poll_interval: float = 2.0,
     timeout: float = 300.0,
@@ -99,6 +107,8 @@ def generate(
         "model": model,
         "prompt": prompt,
     }
+    if image_urls:
+        payload["image_url"] = image_urls
     if negative_prompt:
         payload["negative_prompt"] = negative_prompt
     if size:
@@ -190,7 +200,8 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=None, help="Optional integer seed")
     parser.add_argument("--steps", type=int, default=None, help="Optional inference steps")
     parser.add_argument("--guidance", type=float, default=None, help="Optional CFG / guidance scale")
-    parser.add_argument("--loras", default="", help="JSON object or file path of {modelscope_lora_id: weight} (max 6)")
+    parser.add_argument("--image-url", action="append", default=[], help="Source/reference image URL for editing (repeatable)")
+    parser.add_argument("--loras", default="", help="JSON object or file path of {public_modelscope_lora_id: weight} (max 6)")
     parser.add_argument("--id", dest="job_id", default="modelscope_run", help="Output subfolder name")
     parser.add_argument("--out-dir", type=Path, default=Path("/tmp/modelscope_out"), help="Root output directory")
     parser.add_argument("--timeout", type=float, default=300.0, help="Polling timeout in seconds")
@@ -216,6 +227,7 @@ def main() -> int:
         seed=args.seed,
         steps=args.steps,
         guidance=args.guidance,
+        image_urls=args.image_url or None,
         loras=loras,
         timeout=args.timeout,
     )
@@ -231,6 +243,7 @@ def main() -> int:
         "seed": args.seed,
         "steps": args.steps,
         "guidance": args.guidance,
+        "input_image_urls": args.image_url,
         "loras": loras,
         "seconds": round(elapsed, 2),
         "task_id": task_res.get("task_id"),

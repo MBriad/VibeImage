@@ -30,11 +30,12 @@ VibeImage/
 │   ├── moss.ipynb                      # MOSS-Image headless batch runner
 │   ├── krea2.ipynb                     # Krea 2 Turbo 6-LoRA dual-recipe test
 │   └── h3_video.ipynb                  # MiniMax H3 video workflow
-├── scripts/                            # GPU grabber, SSH tunnel & headless CLI runners
-│   ├── colab_gpu_grabber.sh            # Priority GPU allocator (A100/L4/T4) & 0.00/hr safe stopper
+├── scripts/                            # ModelScope API, GPU grabber, SSH tunnel & headless CLI runners
+│   ├── run_modelscope_api.py           # Primary ModelScope API-Inference CLI (T2I, Edit, up to 6 public LoRAs, 0 CU)
+│   ├── colab_gpu_grabber.sh            # Colab T4 allocator & 0.00/hr safe stopper
 │   ├── colab_ssh_tunnel.sh             # Official Colab SSH port-forward tunnel
 │   ├── run_krea2_6lora.py              # Krea 2 Turbo 6-LoRA dual-recipe headless runner
-│   ├── run_moss.py                     # MOSS-Image SFT headless runner (auto T4 w4a8 + --lowvram)
+│   ├── run_moss.py                     # MOSS-Image SFT headless runner (auto T4 w4a8 + --lowvram, private Civitai LoRAs)
 │   ├── run_qwen_edit.py                # Qwen-Image-2.1-Turbo native headless editor (T4 ~3m / 0.07 CU, up to 10 refs)
 │   ├── run_anima.py                    # Anima (base/aesthetic/turbo) headless runner
 │   ├── Colab-Tunnel.cmd
@@ -63,31 +64,35 @@ VibeImage/
 
 ## Quick Start
 
-```bash
-# 1) Krea 2 dual-recipe test (A100 -> L4)
-bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45
-colab exec -s krea2-6lora --timeout 600 -f scripts/run_krea2_6lora.py
-bash scripts/colab_gpu_grabber.sh -s krea2-6lora --stop
+Default policy: **ModelScope `API-Inference` first** (~30s / 0 CU, public LoRAs & Qwen edits); when running **private / Civitai LoRAs** stored in Google Drive, **use Colab strictly with `--gpus "T4"`**.
 
-# 2) MOSS-Image SFT (L4 -> A100 -> T4; T4 auto-selects w4a8 + --lowvram)
-bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45
+```bash
+# 0) ModelScope API-Inference primary runner (0 CU, requires MODELSCOPE_API_TOKEN)
+python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --seed 408612 --id ms_moss_demo
+# With public ModelScope-hosted LoRAs (up to 6)
+python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --loras '{"violetzzzz/MOSS-SFT-void_0": 0.8}' --id ms_moss_lora
+# Qwen-Image-2.1-Turbo surgical edit (always pass --size to keep original aspect ratio)
+python3 scripts/run_modelscope_api.py --model Qwen/Qwen-Image-2.1-Turbo --image-url "https://..." --prompt "Fix title text..." --size 1152x1536 --id ms_qwen_edit
+
+# 1) Colab T4 — MOSS-Image SFT + private/Civitai 5-LoRA stack
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30
 colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py
 bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop
 
-# 3) Qwen-Image-2.1-Turbo surgical second-pass edit (T4 ~3 min / 0.07 CU)
-bash scripts/colab_gpu_grabber.sh --gpus "L4,T4" -s anilab-qwen --retries 5 --interval 30
+# 2) Colab T4 — Qwen-Image-2.1-Turbo surgical second-pass edit (~3 min / 0.07 CU)
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30
 colab exec -s anilab-qwen --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py
 bash scripts/colab_gpu_grabber.sh -s anilab-qwen --stop
 
-# 4) Anima (T4 works out of the box, defaults to base profile)
-bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45
+# 3) Colab T4 — Anima (defaults to base profile)
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30
 colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py
 bash scripts/colab_gpu_grabber.sh -s anilab-anima --stop
 
-# 5) Open the offline comparison gallery (drop or pick your Generations/ folder)
+# 4) Open the offline comparison gallery (drop or pick your Generations/ folder)
 python3 -m http.server -d web 8080
 
-# 6) Run repository integrity checks
+# 5) Run repository integrity checks
 uv run tests/verify.py
 ```
 

@@ -29,11 +29,12 @@ VibeImage/
 │   ├── moss.ipynb                      # MOSS-Image 无头批处理
 │   ├── krea2.ipynb                     # Krea 2 Turbo 6-LoRA 双配方
 │   └── h3_video.ipynb                  # MiniMax H3 视频工作流
-├── scripts/                            # 抢卡、隧道与四引擎无头批跑/二修脚本
-│   ├── colab_gpu_grabber.sh            # 多卡优先级抢卡（A100/L4/T4）与 0.00/hr 安全停机
+├── scripts/                            # ModelScope API、抢卡、隧道与无头批跑/二修脚本
+│   ├── run_modelscope_api.py           # ModelScope API-Inference 主力入口（文生图/二修/最多 6 公开 LoRA，0 CU）
+│   ├── colab_gpu_grabber.sh            # Colab T4 抢卡与 0.00/hr 安全停机
 │   ├── colab_ssh_tunnel.sh             # 官方 Colab SSH 端口转发隧道
 │   ├── run_krea2_6lora.py              # Krea 2 Turbo 6-LoRA 双配方无头运行器
-│   ├── run_moss.py                     # MOSS-Image SFT 无头运行器（自动兼容 T4 w4a8 + --lowvram）
+│   ├── run_moss.py                     # MOSS-Image SFT 无头运行器（T4 自动切 w4a8 + --lowvram，支持私有 Civitai LoRA）
 │   ├── run_qwen_edit.py                # Qwen-Image-2.1-Turbo 原生无头二修器（T4 ~3m / 0.07 CU，支持最多 10 图参考）
 │   ├── run_anima.py                    # Anima (base/aesthetic/turbo) 无头运行器
 │   ├── Colab-Tunnel.cmd
@@ -62,31 +63,35 @@ VibeImage/
 
 ## 常用命令
 
-```bash
-# 1) Krea 2 双配方（A100 -> L4）
-bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45
-colab exec -s krea2-6lora --timeout 600 -f scripts/run_krea2_6lora.py
-bash scripts/colab_gpu_grabber.sh -s krea2-6lora --stop
+默认策略：**ModelScope `API-Inference` 优先**（~30s / 0 CU，支持公开 LoRA 与 Qwen 二修）；需要跑 Google Drive 里的**私有/Civitai LoRA** 时，**Colab 严格仅使用 `T4`**。
 
-# 2) MOSS-Image SFT（L4 -> A100 -> T4，T4 自动切 w4a8 + --lowvram）
-bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45
+```bash
+# 0) ModelScope API-Inference 主力生图与二修（0 CU，需先 export MODELSCOPE_API_TOKEN）
+python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --seed 408612 --id ms_moss_demo
+# 叠加魔搭社区公开 LoRA（最多 6 个）
+python3 scripts/run_modelscope_api.py --model openmoss/MOSS-Image-SFT --prompt-file prompt.txt --size 1152x1536 --loras '{"violetzzzz/MOSS-SFT-void_0": 0.8}' --id ms_moss_lora
+# Qwen-Image-2.1-Turbo 局部二修（建议显式传 --size 保持原比例）
+python3 scripts/run_modelscope_api.py --model Qwen/Qwen-Image-2.1-Turbo --image-url "https://..." --prompt "Fix title text..." --size 1152x1536 --id ms_qwen_edit
+
+# 1) Colab T4 — MOSS-Image SFT + 私有/Civitai 5-LoRA 配方
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30
 colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py
 bash scripts/colab_gpu_grabber.sh -s anilab-moss --stop
 
-# 3) Qwen-Image-2.1-Turbo 局部二修（T4 仅需 ~3 分钟 / 0.07 CU）
-bash scripts/colab_gpu_grabber.sh --gpus "L4,T4" -s anilab-qwen --retries 5 --interval 30
+# 2) Colab T4 — Qwen-Image-2.1-Turbo 局部二修（~3 分钟 / 0.07 CU）
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30
 colab exec -s anilab-qwen --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py
 bash scripts/colab_gpu_grabber.sh -s anilab-qwen --stop
 
-# 4) Anima（T4 即可，默认 base）
-bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45
+# 3) Colab T4 — Anima（默认 base）
+bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30
 colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py
 bash scripts/colab_gpu_grabber.sh -s anilab-anima --stop
 
-# 5) 本地打开模型对比画廊（拖入或选择 Generations/ 文件夹即可）
+# 4) 本地打开模型对比画廊（拖入或选择 Generations/ 文件夹即可）
 python3 -m http.server -d web 8080
 
-# 6) 仓库自检
+# 5) 仓库自检
 uv run tests/verify.py
 ```
 
