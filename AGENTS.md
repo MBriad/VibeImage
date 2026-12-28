@@ -29,5 +29,5 @@
        - **V5 影调与画风/媒介**（暗部层次、明暗截止线、冲光透洗、色盘与原生媒介）
        - **V6 文字与干净度**（拼写、乱码、多余异物/数量溢出、边缘裁切）
     3. **根因分诊与止损**：命中问题时按 `critique-and-rules.md` 分诊为 **A（3D/BBox）/ B（Caption 冲突）/ C（采样/Seed）/ D（否定反噬）**，优先 1 轮减法微创（`--lock-against`），必要时切 `scripts/run_qwen_edit.py`（`Qwen-Image-2.1-Turbo`）外科手术二修。
-- `anilab-director` handles the interview, engine/LoRA selection from `data/`, Colab CLI execution (`scripts/colab_gpu_grabber.sh` + `scripts/run_*.py`), Drive archival, and mandatory `0.00/hr` teardown.
+- `anilab-director` handles the interview, engine/LoRA selection from `data/`, execution (**ModelScope `API-Inference` via `scripts/run_modelscope_api.py` first; if Colab is used, strictly `--gpus "T4"` only** — never allocate A100/L4), Drive archival, and mandatory `0.00/hr` teardown.
 

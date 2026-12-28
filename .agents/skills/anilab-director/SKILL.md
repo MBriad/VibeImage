@@ -48,16 +48,17 @@ Before touching any GPU, present a short summary containing:
 
 Wait for the user to approve or tweak before allocating compute.
 
-### Step 3: Execute headlessly via Colab CLI
-Always use `scripts/colab_gpu_grabber.sh` and always stop the runtime on exit—even on failure.
+### Step 3: Execute headlessly (ModelScope API-Inference first; Colab T4-only)
+Prefer **ModelScope `API-Inference`** (`scripts/run_modelscope_api.py`, reads `MODELSCOPE_API_TOKEN` from env only, supports `openmoss/MOSS-Image-SFT`, `krea/Krea-2-Turbo`, `Qwen/Qwen-Image-2.1-Turbo`, and up to 6 ModelScope LoRAs, ~12–35s, 0 Colab CU).
+
+When using Colab CLI (for local custom Civitai LoRAs or ComfyUI graphs), **always use `--gpus "T4"` only** (never A100/L4) and always stop the runtime on exit:
 
 1. Ensure LoRA weights are verified locally (or on the VM) with 8-byte `.safetensors` header + JSON checks before allocating a GPU so compute units are never wasted while waiting on downloads.
-2. Allocate GPU:
-   - Krea 2: `bash scripts/colab_gpu_grabber.sh --gpus "A100,L4" -s krea2-6lora --retries 10 --interval 45`
-   - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "L4,A100,T4" -s anilab-moss --retries 10 --interval 45`
-   - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4,L4" -s anilab-anima --retries 10 --interval 45`
+2. Allocate T4 GPU:
+   - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30`
+   - Qwen-Image-2.1-Turbo: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30`
+   - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30`
 3. Run the matching script with `--timeout 600` (or `900` for T4 MOSS/Qwen; never attach `trap EXIT` teardown to the render command itself so a 10m command timeout never kills the VM before download):
-   - `colab exec -s <session> --timeout 600 -f scripts/run_krea2_6lora.py`
    - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py`
    - `colab exec -s <session> --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
    - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py` (Qwen-Image-2.1-Turbo second-pass surgical edit, T4 ~3 min / 0.07 CU, native ComfyUI `TextEncodeQwenImage21`, up to 10 reference images `<image1>`..`<image10>`)
