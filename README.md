@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/showcase/hero-banner.jpg" alt="VibeImage / AniLab — 多引擎二次元无头生成与精修工坊" width="100%">
+</p>
+
 # VibeImage / AniLab
 
 中文 | [English](README.en.md)
@@ -6,7 +10,13 @@
 
 **VibeImage / AniLab** 是一个面向二次元插画与视觉海报的无头生成、洗图与局部精修工作台，围绕 **3D 视锥预演 → MOSS-Image 一采 → Krea 2 / Anima 二采洗画风 → Qwen-Image-2.1 局部精修** 构建。
 
-仓库提供统一零依赖前端入口 [`web/index.html`](web/index.html)（集 `3D 视锥摆姿`、`2D 布局画框`、`提示词终审锁`、`审图对比与画廊` 于一体）、跨平台 CLI 运行脚本（ModelScope + Colab T4），以及一套配套 Agent 技能（`anilab-director`、`prompt-craft`、`qwen-surgical-edit`）。
+仓库提供统一零依赖前端入口 [`web/index.html`](web/index.html)（集 `3D 视锥摆姿`、`2D 布局画框`、`提示词终审锁`、`审图对比与画廊` 于一体）、跨平台 CLI 运行脚本（ModelScope + Colab T4），以及配套 Agent 技能（`anilab-director`、`prompt-craft`、`qwen-surgical-edit`）。
+
+<p align="center">
+  <img src="assets/showcase/engine-strip.jpg" alt="Anima 雅角色主视觉、Krea 2 Pulse Attractor、MOSS 狡兔屋双语海报" width="100%">
+</p>
+
+> 上图展示三套主力引擎代表作（左 → 右）：**Anima** 高对比角色主视觉（雅）、**Krea 2 Turbo 6-LoRA** 先锋光影构图（`01 PULSE ATTRACTOR`）、**MOSS-Image SFT 5-LoRA** 多角色双语排版海报（新艾利都 · 狡兔屋）。
 
 ## 工作流
 

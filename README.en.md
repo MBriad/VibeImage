@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/showcase/hero-banner.jpg" alt="VibeImage / AniLab — Multi-engine anime studio by CLI" width="100%">
+</p>
+
 # VibeImage / AniLab
 
 [中文](README.md) | English
@@ -7,6 +11,12 @@
 **VibeImage / AniLab** is a headless anime illustration and poster workbench built around **3D frustum pre-viz → MOSS-Image Stage 1 draft → Krea 2 / Anima Stage 2 style-wash → Qwen-Image-2.1 surgical retouching**.
 
 It ships a unified zero-build frontend at [`web/index.html`](web/index.html) (combining 3D frustum posing, 2D BBox layout, prompt confirmation lock, and A/B gallery review), cross-cloud CLI runners (ModelScope + Colab T4), and workspace Agent skills (`anilab-director`, `prompt-craft`, `qwen-surgical-edit`).
+
+<p align="center">
+  <img src="assets/showcase/engine-strip.jpg" alt="Anima Miyabi key visual, Krea 2 Pulse Attractor, and MOSS Cunning Hares bilingual poster" width="100%">
+</p>
+
+> Representative outputs across the three core engines (left to right): **Anima** high-contrast character key visual (Miyabi), **Krea 2 Turbo 6-LoRA** avant-garde lighting (`01 PULSE ATTRACTOR`), and **MOSS-Image SFT 5-LoRA** multi-character bilingual poster (New Eridu · Cunning Hares).
 
 ## Workflow
 
