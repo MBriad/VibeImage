@@ -47,15 +47,20 @@ Before touching any GPU or inference API, present a short summary containing:
 
 Wait for the user to approve or tweak before calling MOSS or allocating compute.
 
-### Step 3: Execute headlessly (3-Stage Pipeline with 2 Mandatory Human Stop Gates)
-1. **Gate 1 — MOSS Spatial BBox + Prompt Confirmation (MANDATORY STOP)**:
-   - After passing `frustum_preview.py`, `lint.py --mode spatial`, and `deliver_prompt.py --mode spatial`, present the interactive layout & prompt confirmation preview (`web/index.html` unified studio / standalone HTML artifact) showing:
-     - **Tab 1 (Layout BBox)**: all `text` / `character` / `object` boxes, `18%–30%` overlap, and face safe zone.
-     - **Tab 2 (Prompt Confirmation)**: full `summary.caption`, `summary.meta`, every box's `text` & `caption`, exact compiled MOSS prompt, live `4000`-char meter, and `prompt-craft v11.0` lint check.
-   - **STOP and wait for the user to approve both the layout AND the prompt** — NEVER feed an unconfirmed prompt directly to MOSS.
-2. **Gate 2 — Stage 1 Fast Draft on ModelScope `MOSS-Image-Base` (MANDATORY STOP, ~20s, 0 Colab CU)**:
-   - Only after Gate 1 approval, run `scripts/run_modelscope_api.py --model openmoss/MOSS-Image-Base` (reads `MODELSCOPE_API_TOKEN` from env only; 4000-char prompt limit) to generate 1–2 seed candidates.
-   - **STOP and present the drafts to the user.** Never allocate a Colab GPU until the user selects a draft and approves Stage 2.
+### Step 3: Execute headlessly (3-Stage Pipeline: Default 2 Human Stop Gates vs Explicit Auto-Pass Mode)
+
+> **Execution Mode Switch**:
+> - **Default (Interactive Mode)**: Strictly pause at **Gate 1** (Layout + Prompt) and **Gate 2** (Stage 1 MOSS drafts) for explicit user confirmation.
+> - **Explicit Opt-In Auto-Pass Mode (`放行模式`)**: Activate **ONLY** when the user explicitly requests hands-off execution without manual review (e.g., "放行模式" / "不人工审核" / "跳过人工确认" / "全自动跑完" / "auto-pass"). Converts Gate 1 and Gate 2 into **automated self-audit gates** (skipping human wait pauses, NEVER skipping `prompt-craft v11.0` scripts, `3d.png` inspection, `P1–P8`, 200%–300% all-hands `V1–V6` audit, `--gpus "T4"` / `0.00/hr` teardown, or Drive archival).
+
+1. **Gate 1 — 3D Frustum + MOSS Spatial BBox + Complete Prompt Confirmation (MANDATORY STOP in Default Mode; Self-Audit Gate in Auto-Pass Mode)**:
+   - **NEVER stop after only 3D blocking.** Always finish **both** the 3D frustum camera/pose rig (`frustum_preview.py` -> visually verified `3d.png`) AND the complete written MOSS `draft.json` passing `lint.py --mode spatial` and `deliver_prompt.py --mode spatial`, then present the layout & complete prompt confirmation (`web/index.html` unified studio / standalone preview) showing:
+     - **Tab 1 (3D Frustum + Layout BBox)**: `3d.png` camera/pose preview, all `text` / `character` / `object` boxes, `18%–30%` overlap, and face safe zone.
+     - **Tab 2 (Complete MOSS Prompt Confirmation)**: full written `summary.caption`, `summary.meta`, every box's full `text` & `caption`, exact compiled single-line MOSS JSON, live `4000`-char meter, and `prompt-craft v11.0` lint check.
+   - In **Default Mode**, **STOP and wait for the user to review & approve both the 3D/2D layout AND the complete written MOSS prompt** — NEVER feed an unconfirmed prompt directly to MOSS. In **Auto-Pass Mode**, self-verify `P1–P8` + `3d.png` visual check + `<= 4000` chars and proceed directly to Stage 1 (`openmoss/MOSS-Image-Base`).
+2. **Gate 2 — Stage 1 Fast Draft on ModelScope `MOSS-Image-Base` (MANDATORY STOP in Default Mode; Self-Audit Selection in Auto-Pass Mode, ~20s, 0 Colab CU)**:
+   - Run `scripts/run_modelscope_api.py --model openmoss/MOSS-Image-Base` (reads `MODELSCOPE_API_TOKEN` from env only; 4000-char prompt limit) to generate 1–2 seed candidates.
+   - In **Default Mode**, **STOP and present the drafts to the user.** Never allocate a Colab GPU until the user selects a draft and approves Stage 2. In **Auto-Pass Mode**, inspect all candidates at 200%–300% (`V1–V6`), automatically pick the strongest draft (or apply `<= 2` stop-loss prompt/seed retries), and proceed directly to Stage 2/3.
 3. **Gate 3 — Stage 2 Private LoRA Second-Pass on Colab T4 (`Krea 2` or `MOSS` `img2img`, ~2.8m / ~0.20 CU)**:
    - **Always use `--gpus "T4"` only** (never A100/L4) and always stop the runtime on exit.
    - Verify LoRA weights with 8-byte `.safetensors` header + JSON checks before allocating a GPU. For `colab upload` on files >50 MB, split into 20 MB chunks with retries and concatenate on the VM.
