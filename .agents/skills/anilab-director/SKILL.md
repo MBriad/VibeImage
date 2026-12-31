@@ -64,9 +64,9 @@ Wait for the user to approve or tweak before calling MOSS or allocating compute.
      - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30`
      - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30`
    - Run the matching script with `--timeout 900` (never attach `trap EXIT` teardown to the render command itself):
-     - `colab exec -s anilab-krea2 --timeout 900 --env ANILAB_JOB_FILE=/content/krea2_job.json -f scripts/run_krea2_6lora.py` (`img2img` `denoise 0.35–0.45`; 5-LoRA without `05_light_slider` for softer watercolor dawn, or full 6-LoRA for crisp directional bloom)
+     - `colab exec -s anilab-krea2 --timeout 900 --env ANILAB_JOB_FILE=/content/krea2_job.json -f scripts/run_krea2_6lora.py` (`img2img` `denoise 0.25` verified hand-safe sweet spot; 5-LoRA without `05_light_slider` for softer watercolor dawn, or full 6-LoRA for crisp directional bloom)
      - `colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py` (`img2img` `denoise 0.4–0.5` for private MOSS LoRAs)
-     - `colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
+     - `colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=aesthetic --env ANILAB_JOB_FILE=/content/anima_job.json -f scripts/run_anima.py` (`txt2img` or `img2img` `denoise ~0.40`)
     - **Stage 3 Surgical Polish (0 CU, ~15–25s, follow `.agents/skills/qwen-surgical-edit/SKILL.md`)**: Always audit **every visible hand** (foreground, waist/trailing, AND distant small hands `<120px`) at 200%–300%. Preserve full-body Krea 2 pose biomechanics and use **3× zoomed patch-crop + feathered composite** for distant small hands (`<120px`) via ModelScope `Qwen/Qwen-Image-2.1-Turbo`.
 4. Download outputs (`01-seed-<seed>.png`, `01-seed-<seed>.json`, `workflow_api.json`, `preview.jpg`, `summary.json`).
 5. **Mandatory teardown**:
