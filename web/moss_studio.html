@@ -3,312 +3,480 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AniLab MOSS Layout & Gate Studio</title>
+  <title>AniLab · MOSS 布局画框与提示词终审工坊</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
-      --background: #0f1117;
-      --content: #161922;
-      --card: #1c202c;
-      --border: #2c3242;
-      --foreground: #eceff4;
-      --muted-foreground: #9aa4b2;
-      --code-foreground: #cbd5e1;
-      --primary: #3b82f6;
-      --primary-foreground: #ffffff;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --error: #ef4444;
-      --chart-1: #e05a47;
-      --chart-2: #3b82f6;
-      --chart-3: #10b981;
+      --paper: #faf8f4;
+      --paper-stone: #f2efe9;
+      --paper-card: #fcfbf8;
+      --paper-grid: #ece7de;
+      --rule: #e2dcd2;
+      --rule-strong: #cfc7ba;
+      --ink: #23211e;
+      --ink-muted: #6c655c;
+      --navy: #2b4666;
+      --navy-soft: #e3ebf3;
+      --rust: #a84226;
+      --rust-soft: #f6e7e1;
+      --pine: #2f6650;
+      --pine-soft: #e4f0ea;
+      --ochre: #9a6518;
+      --ochre-soft: #f6eedc;
     }
-    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-    canvas { touch-action: none; }
-    .tab-active {
-      border-bottom: 2px solid var(--primary);
-      color: var(--foreground);
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      line-height: 1.7;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-serif-editorial {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    }
+
+    .font-mono-tech {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    .callout-navy {
+      background-color: var(--paper-stone);
+      border-left: 3px solid var(--navy);
+    }
+
+    .callout-rust {
+      background-color: var(--paper-stone);
+      border-left: 3px solid var(--rust);
+    }
+
+    .editorial-badge {
+      display: inline-block;
+      border: 1px solid var(--rust);
+      color: var(--rust);
+      background-color: var(--rust-soft);
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .editorial-badge-navy {
+      display: inline-block;
+      border: 1px solid var(--navy);
+      color: var(--navy);
+      background-color: var(--navy-soft);
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 1px 6px;
+      border-radius: 2px;
       font-weight: 600;
     }
-    .tab-idle {
-      border-bottom: 2px solid transparent;
-      color: var(--muted-foreground);
+
+    .editorial-badge-pine {
+      display: inline-block;
+      border: 1px solid var(--pine);
+      color: var(--pine);
+      background-color: var(--pine-soft);
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-weight: 600;
     }
+
+    .inline-pill {
+      background-color: #ece8e0;
+      border: 1px solid var(--rule);
+      padding: 0 5px;
+      border-radius: 2px;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.88em;
+    }
+
+    .tab-btn {
+      border-bottom: 2px solid transparent;
+      color: var(--ink-muted);
+      padding: 8px 4px;
+      font-size: 13px;
+      transition: color 0.15s, border-color 0.15s;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      border-bottom-color: var(--rust);
+      color: var(--rust);
+      font-weight: 700;
+    }
+
+    .ed-input, .ed-textarea, .ed-select {
+      background-color: var(--paper-card);
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      color: var(--ink);
+      transition: border-color 0.15s;
+    }
+    .ed-input:focus, .ed-textarea:focus, .ed-select:focus {
+      outline: none;
+      border-color: var(--navy);
+    }
+
+    .ed-btn {
+      border: 1px solid var(--rule-strong);
+      background-color: var(--paper-card);
+      color: var(--ink);
+      border-radius: 2px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .ed-btn:hover:not(:disabled) {
+      background-color: var(--paper-stone);
+      border-color: var(--navy);
+    }
+    .ed-btn-primary {
+      border: 1px solid var(--rust);
+      background-color: var(--rust);
+      color: #ffffff;
+      border-radius: 2px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .ed-btn-primary:hover:not(:disabled) { opacity: 0.9; }
+    .ed-btn-primary:disabled, .ed-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .figure-frame {
+      background-color: var(--paper-card);
+      border: 1px solid var(--rule);
+      padding: 12px;
+    }
+
+    canvas { touch-action: none; }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
-    <!-- Top Header & 3-Stage Gate Pipeline Bar -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-base sm:text-lg font-semibold tracking-tight">AniLab · MOSS 布局画框、提示词终审与三阶段工坊</h1>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-            16px 网格吸附 · 提示词合规自检（4000 字红线）· 未经人工勾选确认绝不喂给 MOSS
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <button id="btnTabLayout" class="px-3 py-1.5 tab-active transition cursor-pointer">1. 布局画框</button>
-          <button id="btnTabPrompt" class="px-3 py-1.5 tab-idle transition cursor-pointer">2. 提示词确认</button>
-          <button id="btnTabReview" class="px-3 py-1.5 tab-idle transition cursor-pointer">3. 三阶段审图</button>
-        </div>
+<body class="antialiased">
+  <div class="max-w-6xl mx-auto px-4 sm:px-7 py-6 space-y-6">
+
+    <!-- Top Orientation Callout (Matches reference top navy-bordered block) -->
+    <header class="space-y-4">
+      <div class="callout-navy px-5 py-4 space-y-2 text-sm">
+        <p class="m-0">
+          <strong style="color: var(--navy);">承接与定位：</strong>
+          AniLab 导演审片台与跨云门禁层——先锁定 16px 空间画框与完整英文提示词，再进入 ModelScope 0 CU 一采与 Colab T4 私有 LoRA 二采。
+        </p>
+        <p class="m-0">
+          <strong style="color: var(--navy);">本卷主线：</strong>
+          <span class="font-mono-tech text-xs sm:text-sm">
+            001 布局画框确认 <span id="gate1Badge" class="editorial-badge ml-1">待确认</span>
+            → 002 提示词终审与强锁 <span id="gate2Badge" class="editorial-badge-navy ml-1">锁定中</span>
+            → 003 MOSS 一采 / Krea 2 二采与 200% 审图 <span id="gate3Badge" class="editorial-badge-navy ml-1">等待前置</span>
+          </span>
+        </p>
       </div>
 
-      <!-- 3-Stage Gate Status Bar -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-        <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold">Gate 1 · 画框 + 提示词确认</div>
-            <div class="text-[var(--muted-foreground)]">确认 BBox 与完整 Prompt 才喂给 MOSS</div>
-          </div>
-          <span id="gate1Badge" class="px-2 py-0.5 rounded-full font-mono text-xs bg-[var(--primary)] text-[var(--primary-foreground)]">待确认</span>
-        </div>
-        <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold">Gate 2 · MOSS-Base 一采</div>
-            <div class="text-[var(--muted-foreground)]">ModelScope 0 CU → 选定底图才抢 T4</div>
-          </div>
-          <span id="gate2Badge" class="px-2 py-0.5 rounded-full font-mono text-xs border border-[var(--border)] text-[var(--muted-foreground)]">锁定中</span>
-        </div>
-        <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold">Gate 3 · Krea 2 二采 / Qwen 精修</div>
-            <div class="text-[var(--muted-foreground)]">Colab T4 5/6-LoRA → 200% 审图</div>
-          </div>
-          <span id="gate3Badge" class="px-2 py-0.5 rounded-full font-mono text-xs border border-[var(--border)] text-[var(--muted-foreground)]">等待 Gate 2</span>
+      <!-- Editorial Section Navigation Rule -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b" style="border-color: var(--rule);">
+        <nav class="flex items-center gap-6">
+          <button id="btnTabLayout" class="tab-btn active font-mono-tech">001 / 布局画框</button>
+          <button id="btnTabPrompt" class="tab-btn font-mono-tech">002 / 提示词终审</button>
+          <button id="btnTabReview" class="tab-btn font-mono-tech">003 / 三阶段审图</button>
+        </nav>
+        <div class="text-xs pb-2" style="color: var(--ink-muted);">
+          <span class="inline-pill">prompt-craft v11.0</span>
+          <span class="ml-1.5">未经人工勾选确认，绝不喂给 MOSS</span>
         </div>
       </div>
     </header>
 
-    <!-- TAB 1: MOSS LAYOUT EDITOR -->
-    <section id="panelLayout" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- Left: Interactive Canvas -->
-      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
-              画幅
-              <select id="presetSize" class="bg-[var(--content)] border border-[var(--border)] rounded px-2 py-1 text-xs text-[var(--foreground)]">
-                <option value="960x1440" selected>960×1440 (2:3 M档)</option>
-                <option value="832x1248">832×1248 (2:3 S档)</option>
-                <option value="1024x1280">1024×1280 (4:5 M档)</option>
-                <option value="1024x1024">1024×1024 (1:1 S档)</option>
-                <option value="1344x768">1344×768 (16:9 S档)</option>
-              </select>
-            </label>
-            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer">
-              <input id="chkGrid" type="checkbox" checked class="accent-[var(--primary)]" />
-              32px/16px 网格
-            </label>
-            <label class="text-[var(--muted-foreground)] flex items-center gap-1.5 cursor-pointer">
-              <input id="chkFaceSafe" type="checkbox" checked class="accent-[var(--primary)]" />
-              面部安全区
-            </label>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btnAddText" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:opacity-85 cursor-pointer">+ 文字框</button>
-            <button id="btnAddChar" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:opacity-85 cursor-pointer">+ 人物框</button>
-            <button id="btnAddObj" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] hover:opacity-85 cursor-pointer">+ 景物框</button>
-          </div>
+    <!-- =================================================================== -->
+    <!-- TAB 1: 001 / MOSS LAYOUT BBOX EDITOR                                -->
+    <!-- =================================================================== -->
+    <section id="panelLayout" class="space-y-5">
+      <!-- Editorial Section Title -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tech">
+          <span style="color: var(--ink-muted);">001 /</span>
+          <span style="color: var(--rust); font-weight: 700;">MOSS 空间构图与 BBox 坐标</span>
+          <span class="editorial-badge">必过门禁</span>
         </div>
-
-        <div class="flex justify-center bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 overflow-x-auto">
-          <canvas id="layoutCanvas" class="max-w-full rounded shadow-sm cursor-crosshair"></canvas>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-          <span>操作提示：点击选中框体，拖动内部移动位置，拖动四角圆点缩放（自动吸附 16px 网格）。</span>
-          <span id="cursorCoord" class="font-mono tabular-nums">x: 0, y: 0</span>
-        </div>
+        <h1 class="font-serif-editorial text-2xl sm:text-3xl font-bold tracking-tight m-0" style="color: var(--ink);">
+          同一个画幅，怎么安排文字、人物与面部安全区？
+        </h1>
       </div>
 
-      <!-- Right: Inspector, Health Checks & JSON Export -->
-      <div class="lg:col-span-5 space-y-4">
-        <!-- Live prompt-craft v11.0 Geometry Audit -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">prompt-craft v11.0 实时几何体检</h2>
-            <span id="auditSummary" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">检查中</span>
-          </div>
-          <ul id="auditList" class="space-y-1.5 text-xs"></ul>
-        </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Technical Blueprint Canvas + "读图" Caption -->
+        <div class="lg:col-span-6 space-y-3">
+          <div class="figure-frame space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b text-xs" style="border-color: var(--rule);">
+              <span class="font-semibold" style="color: var(--ink);">MOSS 空间坐标编码结构（16px 吸附）</span>
+              <span id="cursorCoord" class="font-mono-tech" style="color: var(--ink-muted);">x: 0, y: 0</span>
+            </div>
 
-        <!-- Layer Stack & Selected Box Inspector -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">图层列表（Z 轴：从后 → 前）</h2>
-            <span class="text-xs text-[var(--muted-foreground)]">先画背景/文字，后画前景人物</span>
-          </div>
-          <div id="layerList" class="space-y-1.5 text-xs"></div>
-
-          <div id="inspectorBox" class="pt-3 border-t border-[var(--border)] space-y-2.5 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="font-semibold" id="inspTitle">选中框属性</span>
-              <div class="flex items-center gap-1">
-                <button id="btnMoveUp" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer" title="向后一层">↑ 后移</button>
-                <button id="btnMoveDown" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer" title="向前一层">↓ 前移</button>
-                <button id="btnDeleteItem" class="px-2 py-0.5 rounded border border-[var(--error)] text-[var(--error)] cursor-pointer">删除</button>
+            <!-- Controls Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <label class="flex items-center gap-1.5" style="color: var(--ink-muted);">
+                  画幅
+                  <select id="presetSize" class="ed-select px-2 py-1 text-xs font-mono-tech">
+                    <option value="960x1440" selected>960×1440 (2:3)</option>
+                    <option value="832x1248">832×1248 (2:3)</option>
+                    <option value="1024x1280">1024×1280 (4:5)</option>
+                    <option value="1024x1024">1024×1024 (1:1)</option>
+                    <option value="1344x768">1344×768 (16:9)</option>
+                  </select>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer" style="color: var(--ink-muted);">
+                  <input id="chkGrid" type="checkbox" checked style="accent-color: var(--navy);" />
+                  坐标网格
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer" style="color: var(--ink-muted);">
+                  <input id="chkFaceSafe" type="checkbox" checked style="accent-color: var(--rust);" />
+                  面部安全区
+                </label>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnAddText" class="ed-btn">+ 文字框</button>
+                <button id="btnAddChar" class="ed-btn">+ 人物框</button>
+                <button id="btnAddObj" class="ed-btn">+ 景物框</button>
               </div>
             </div>
-            <div class="grid grid-cols-4 gap-2">
-              <label class="space-y-1"><span class="text-[var(--muted-foreground)]">x1</span><input id="inpX1" type="number" step="16" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-1.5 py-1 font-mono" /></label>
-              <label class="space-y-1"><span class="text-[var(--muted-foreground)]">y1</span><input id="inpY1" type="number" step="16" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-1.5 py-1 font-mono" /></label>
-              <label class="space-y-1"><span class="text-[var(--muted-foreground)]">x2</span><input id="inpX2" type="number" step="16" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-1.5 py-1 font-mono" /></label>
-              <label class="space-y-1"><span class="text-[var(--muted-foreground)]">y2</span><input id="inpY2" type="number" step="16" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-1.5 py-1 font-mono" /></label>
-            </div>
-            <div id="textFieldWrap" class="space-y-1">
-              <span class="text-[var(--muted-foreground)]">文字内容（多行请直接换行）</span>
-              <textarea id="inpText" rows="2" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-2 py-1 font-mono"></textarea>
-            </div>
-            <div class="space-y-1">
-              <span class="text-[var(--muted-foreground)]">框内提示词（caption）</span>
-              <textarea id="inpCaption" rows="3" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-2 py-1"></textarea>
+
+            <!-- Canvas Container -->
+            <div class="flex justify-center py-2 overflow-x-auto" style="background-color: var(--paper);">
+              <canvas id="layoutCanvas" class="max-w-full cursor-crosshair"></canvas>
             </div>
           </div>
+
+          <!-- Editorial "读图" note matching the reference image -->
+          <p class="text-xs sm:text-sm leading-relaxed m-0" style="color: var(--ink-muted);">
+            <strong style="color: var(--rust);">读图</strong>　红色框为 <span class="inline-pill">TEXT</span> 主副标平面，蓝色框为 <span class="inline-pill">CHARACTER</span> 前景人物，绿色框为 <span class="inline-pill">OBJECT</span> 远景环境；点击框体拖拽移动、拖拽四角圆点缩放，确保主标与人物纵向压字重叠保持在「18%–30%」且面部安全区「0% 遮挡」。
+          </p>
         </div>
 
-        <!-- Quick Import / Next Step -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold">画框完成 → 下一步核对提示词</h2>
-            <div class="flex flex-wrap gap-1.5">
-              <button id="btnGoPrompt" class="px-3 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">进入 2. 提示词确认 →</button>
-              <label class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer">
+        <!-- Right Column: Audit Callout + Layer Stack & Selected Box Inspector -->
+        <div class="lg:col-span-6 space-y-5">
+          <!-- Geometry Audit Callout (Rust left border like reference formula box) -->
+          <div class="callout-rust px-4 py-3.5 space-y-2 text-xs sm:text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <strong style="color: var(--ink);">prompt-craft v11.0 实时几何体检</strong>
+              <span id="auditSummary" class="editorial-badge font-mono-tech">检查中</span>
+            </div>
+            <ul id="auditList" class="space-y-1.5 m-0 p-0 list-none font-mono-tech text-xs"></ul>
+          </div>
+
+          <!-- Layer Stack -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between border-b pb-1.5" style="border-color: var(--rule);">
+              <span class="text-sm font-bold" style="color: var(--navy);">图层栈（Z 轴：从后 → 前）</span>
+              <span class="text-xs" style="color: var(--ink-muted);">先铺背景与大字，再叠前景人物</span>
+            </div>
+            <div id="layerList" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <!-- Selected Box Inspector -->
+          <div id="inspectorBox" class="figure-frame space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--rule);">
+              <span class="font-bold text-sm" id="inspTitle" style="color: var(--ink);">选中框属性</span>
+              <div class="flex items-center gap-1.5">
+                <button id="btnMoveUp" class="ed-btn" title="向后一层">↑ 后移</button>
+                <button id="btnMoveDown" class="ed-btn" title="向前一层">↓ 前移</button>
+                <button id="btnDeleteItem" class="ed-btn" style="color: var(--rust); border-color: var(--rust);">删除</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <label class="space-y-1"><span style="color: var(--ink-muted);">x1</span><input id="inpX1" type="number" step="16" class="ed-input w-full px-2 py-1 font-mono-tech" /></label>
+              <label class="space-y-1"><span style="color: var(--ink-muted);">y1</span><input id="inpY1" type="number" step="16" class="ed-input w-full px-2 py-1 font-mono-tech" /></label>
+              <label class="space-y-1"><span style="color: var(--ink-muted);">x2</span><input id="inpX2" type="number" step="16" class="ed-input w-full px-2 py-1 font-mono-tech" /></label>
+              <label class="space-y-1"><span style="color: var(--ink-muted);">y2</span><input id="inpY2" type="number" step="16" class="ed-input w-full px-2 py-1 font-mono-tech" /></label>
+            </div>
+
+            <div id="textFieldWrap" class="space-y-1">
+              <span style="color: var(--ink-muted);">精确文字内容（区分大小写，多行直接换行）</span>
+              <textarea id="inpText" rows="2" class="ed-textarea w-full px-2.5 py-1.5 font-mono-tech"></textarea>
+            </div>
+
+            <div class="space-y-1">
+              <span style="color: var(--ink-muted);">框内描述词（caption）</span>
+              <textarea id="inpCaption" rows="3" class="ed-textarea w-full px-2.5 py-1.5 leading-relaxed"></textarea>
+            </div>
+          </div>
+
+          <!-- Next Step Prompt (Matches reference "试一试" editorial prompt) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t" style="border-color: var(--rule);">
+            <div class="text-xs sm:text-sm">
+              <strong style="color: var(--rust);">下一步</strong>　<span style="color: var(--rust);">画框定稿后进入「002 提示词终审」，核对全文并解锁 MOSS。</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="ed-btn">
                 导入 .json
                 <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
               </label>
+              <button id="btnGoPrompt" class="ed-btn-primary">进入 002 提示词终审 →</button>
             </div>
           </div>
-          <p class="text-[var(--muted-foreground)]">
-            为防止把未核对的提示词直接喂给 MOSS，导出与发给 AI 的解锁按钮统一放在「2. 提示词确认」页签。
-          </p>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: PROMPT CONFIRMATION GATE (BEFORE MOSS) -->
-    <section id="panelPrompt" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- Left: Editable Global Summary + Per-Box Prompts -->
-      <div class="lg:col-span-7 space-y-4">
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-semibold">全局画风与画面总述（summary）</h2>
-              <p class="text-[var(--muted-foreground)] mt-0.5">直接修改后会实时同步到右侧最终编译提示词与 draft.json。</p>
-            </div>
-            <span class="font-mono text-[var(--muted-foreground)]" id="promptCanvasMeta">960×1440 · 4 items</span>
-          </div>
-          <div class="space-y-1">
-            <label class="text-[var(--muted-foreground)] block">全局 Caption（summary.caption）</label>
-            <textarea id="inpSummaryCaption" rows="3" class="w-full bg-[var(--content)] border border-[var(--border)] rounded p-2 text-xs leading-relaxed"></textarea>
-          </div>
-          <div class="space-y-1">
-            <label class="text-[var(--muted-foreground)] block">风格标签（summary.meta，英文逗号分隔）</label>
-            <input id="inpSummaryMeta" type="text" class="w-full bg-[var(--content)] border border-[var(--border)] rounded px-2 py-1.5 font-mono text-xs" />
-          </div>
+    <!-- =================================================================== -->
+    <!-- TAB 2: 002 / PROMPT CONFIRMATION GATE (BEFORE FEEDING TO MOSS)      -->
+    <!-- =================================================================== -->
+    <section id="panelPrompt" class="hidden space-y-5">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tech">
+          <span style="color: var(--ink-muted);">002 /</span>
+          <span style="color: var(--rust); font-weight: 700;">提示词终审与强锁放行</span>
+          <span class="editorial-badge">禁止直喂 MOSS</span>
         </div>
-
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">逐框提示词明细（点击可直接微调）</h2>
-            <span class="text-[var(--muted-foreground)]">按 Z 轴由后到前排列</span>
-          </div>
-          <div id="promptItemsList" class="space-y-2.5"></div>
-        </div>
+        <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold tracking-tight m-0" style="color: var(--ink);">
+          喂给 MOSS 之前，逐条核对全局画风、分框词与 4000 字红线
+        </h2>
       </div>
 
-      <!-- Right: Compiled MOSS Prompt Preview, Lint & Mandatory Confirmation Gate -->
-      <div class="lg:col-span-5 space-y-4">
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 text-xs">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">提示词合规体检（prompt-craft v11.0）</h2>
-            <span id="promptLintBadge" class="font-mono px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">检查中</span>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Editable Summary + Per-Box Prompts -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="figure-frame space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--rule);">
+              <strong class="text-sm" style="color: var(--navy);">全局总述（summary）</strong>
+              <span class="font-mono-tech" style="color: var(--ink-muted);" id="promptCanvasMeta">960×1440 · 4 items</span>
+            </div>
+            <div class="space-y-1">
+              <label class="block" style="color: var(--ink-muted);">全局 Caption（summary.caption）</label>
+              <textarea id="inpSummaryCaption" rows="3" class="ed-textarea w-full p-2.5 text-xs leading-relaxed"></textarea>
+            </div>
+            <div class="space-y-1">
+              <label class="block" style="color: var(--ink-muted);">风格标签（summary.meta，英文逗号分隔）</label>
+              <input id="inpSummaryMeta" type="text" class="ed-input w-full px-2.5 py-1.5 font-mono-tech text-xs" />
+            </div>
           </div>
-          <ul id="promptLintList" class="space-y-1.5"></ul>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between border-b pb-1.5" style="border-color: var(--rule);">
+              <strong class="text-sm" style="color: var(--navy);">逐框提示词明细（可直接微调，改词后自动重置确认锁）</strong>
+              <span class="text-xs" style="color: var(--ink-muted);">按 Z 轴顺序</span>
+            </div>
+            <div id="promptItemsList" class="space-y-3"></div>
+          </div>
         </div>
 
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold">即将喂给 MOSS 的最终编译文本</h2>
-            <span id="charCountBadge" class="font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">0 / 4000</span>
+        <!-- Right: Lint + Compiled Preview + Mandatory Human Lock -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="callout-rust px-4 py-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <strong class="text-sm" style="color: var(--ink);">提示词合规自检（v11.0）</strong>
+              <span id="promptLintBadge" class="editorial-badge font-mono-tech">检查中</span>
+            </div>
+            <ul id="promptLintList" class="space-y-1.5 m-0 p-0 list-none font-mono-tech text-xs"></ul>
           </div>
-          <textarea id="compiledPromptPreview" rows="8" readonly class="w-full bg-[var(--content)] border border-[var(--border)] rounded p-2 font-mono text-xs text-[var(--code-foreground)] leading-relaxed"></textarea>
-          <details class="text-xs">
-            <summary class="cursor-pointer text-[var(--muted-foreground)] select-none">展开查看完整 draft.json</summary>
-            <textarea id="jsonPreview" rows="6" readonly class="mt-2 w-full bg-[var(--content)] border border-[var(--border)] rounded p-2 font-mono text-xs text-[var(--code-foreground)]"></textarea>
-          </details>
-        </div>
 
-        <!-- Mandatory Human Confirmation Lock -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
-          <div class="font-semibold text-sm">Gate 1 人工终审锁（未勾选禁止喂给 MOSS）</div>
-          <label class="flex items-start gap-2 cursor-pointer">
-            <input id="chkConfirmBbox" type="checkbox" class="mt-0.5 accent-[var(--primary)]" />
-            <span>我已核对所有 BBox 位置、压字重叠比例与面部安全区</span>
-          </label>
-          <label class="flex items-start gap-2 cursor-pointer">
-            <input id="chkConfirmPrompt" type="checkbox" class="mt-0.5 accent-[var(--primary)]" />
-            <span>我已核对全局与逐框提示词、精确英文拼写与 4000 字长度限制，同意发送给 MOSS 一采</span>
-          </label>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button id="btnCopyJson" disabled class="flex-1 px-3 py-2 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium transition opacity-40 cursor-not-allowed">
-              🔒 请先勾选上方两项确认
-            </button>
-            <button id="btnDownloadJson" disabled class="px-3 py-2 rounded border border-[var(--border)] bg-[var(--content)] transition opacity-40 cursor-not-allowed">
-              下载 .json
-            </button>
+          <div class="figure-frame space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2 border-b pb-2" style="border-color: var(--rule);">
+              <strong class="text-sm" style="color: var(--ink);">即将喂给 MOSS 的最终编译文本</strong>
+              <span id="charCountBadge" class="editorial-badge-pine font-mono-tech">0 / 4000</span>
+            </div>
+            <textarea id="compiledPromptPreview" rows="9" readonly class="ed-textarea w-full p-2.5 font-mono-tech text-xs leading-relaxed" style="background-color: var(--paper-stone);"></textarea>
+            <details class="text-xs">
+              <summary class="cursor-pointer select-none" style="color: var(--navy);">展开查看完整 draft.json</summary>
+              <textarea id="jsonPreview" rows="6" readonly class="ed-textarea mt-2 w-full p-2 font-mono-tech text-xs" style="background-color: var(--paper-stone);"></textarea>
+            </details>
           </div>
-          <div id="copyStatus" class="text-[var(--success)] hidden">✓ 已复制经确认的 draft.json！直接粘贴回聊天即可解锁 Stage 1（MOSS-Base 一采）。</div>
+
+          <!-- Mandatory Confirmation Lock -->
+          <div class="callout-navy px-4 py-4 space-y-3 text-xs">
+            <div class="font-bold text-sm" style="color: var(--navy);">Gate 1 人工终审锁（两项全勾才解锁导出）</div>
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input id="chkConfirmBbox" type="checkbox" class="mt-0.5" style="accent-color: var(--rust);" />
+              <span>我已核对所有 BBox 坐标、压字重叠比例与面部安全区</span>
+            </label>
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input id="chkConfirmPrompt" type="checkbox" class="mt-0.5" style="accent-color: var(--rust);" />
+              <span>我已逐条核对全局与分框提示词、精确英文拼写与 4000 字红线，允许发送给 MOSS 一采</span>
+            </label>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btnCopyJson" disabled class="ed-btn-primary flex-1">🔒 请先勾选上方两项确认</button>
+              <button id="btnDownloadJson" disabled class="ed-btn">下载 .json</button>
+            </div>
+            <div id="copyStatus" class="hidden font-medium" style="color: var(--pine);">
+              ✓ 已复制经人工确认的 draft.json！直接粘贴回聊天即可解锁 Stage 1（MOSS-Base 一采）。
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: 3-STAGE REVIEW & 200% LOUPE -->
-    <section id="panelReview" class="hidden space-y-4">
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div>
-            <h2 class="text-sm font-semibold">三阶段卷帘对比 + 200% 局部放大镜（查手与字）</h2>
-            <p class="text-[var(--muted-foreground)] mt-0.5">拖入或选择本地生成的 MOSS 一采 / Krea 2 二采 / Qwen 精修 PNG 即可离线对比（图片仅在本地浏览器处理，不上传）。</p>
-          </div>
+    <!-- =================================================================== -->
+    <!-- TAB 3: 003 / 3-STAGE REVIEW & 200% LOUPE                            -->
+    <!-- =================================================================== -->
+    <section id="panelReview" class="hidden space-y-5">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tech">
+          <span style="color: var(--ink-muted);">003 /</span>
+          <span style="color: var(--rust); font-weight: 700;">三阶段卷帘对比与 200% 审图</span>
+          <span class="editorial-badge">Gate 2 / Gate 3</span>
+        </div>
+        <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold tracking-tight m-0" style="color: var(--ink);">
+          200% 放大查手与字，通过 V1–V6 一票否决清单再进下一阶段
+        </h2>
+      </div>
+
+      <div class="figure-frame space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b text-xs" style="border-color: var(--rule);">
+          <span style="color: var(--ink-muted);">图片仅在本地浏览器处理，不上传服务器。支持载入 MOSS 一采 / Krea 2 二采 / Qwen 精修 PNG。</span>
           <div class="flex flex-wrap items-center gap-2">
-            <label class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer">
+            <label class="ed-btn">
               载入左图（Stage 1）
               <input id="fileImgA" type="file" accept="image/*" class="hidden" />
             </label>
-            <label class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer">
+            <label class="ed-btn">
               载入右图（Stage 2/3）
               <input id="fileImgB" type="file" accept="image/*" class="hidden" />
             </label>
-            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <label class="flex items-center gap-1.5 font-mono-tech" style="color: var(--ink-muted);">
               卷帘
-              <input id="curtainSlider" type="range" min="0" max="100" value="50" class="accent-[var(--primary)] w-28" />
+              <input id="curtainSlider" type="range" min="0" max="100" value="50" class="w-28" style="accent-color: var(--rust);" />
             </label>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-8 bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 flex justify-center overflow-x-auto">
-            <canvas id="compareCanvas" width="640" height="480" class="max-w-full rounded cursor-crosshair"></canvas>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-8 flex justify-center p-3 overflow-x-auto border" style="background-color: var(--paper); border-color: var(--rule);">
+            <canvas id="compareCanvas" width="640" height="480" class="max-w-full cursor-crosshair"></canvas>
           </div>
-          <div class="lg:col-span-4 space-y-3 text-xs">
-            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 space-y-2">
-              <div class="font-semibold flex items-center justify-between">
-                <span>200% 局部放大镜</span>
-                <span class="text-[var(--muted-foreground)]">鼠标移到左图任意区域</span>
+          <div class="lg:col-span-4 space-y-4 text-xs">
+            <div class="figure-frame space-y-2">
+              <div class="flex items-center justify-between">
+                <strong style="color: var(--navy);">200% 局部放大镜</strong>
+                <span style="color: var(--ink-muted);">悬停左图任意区域</span>
               </div>
-              <canvas id="loupeCanvas" width="280" height="280" class="w-full rounded border border-[var(--border)]"></canvas>
+              <canvas id="loupeCanvas" width="280" height="280" class="w-full border" style="border-color: var(--rule);"></canvas>
             </div>
-            <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-3 space-y-2">
-              <div class="font-semibold">人工审批清单（V1–V6）</div>
-              <label class="flex items-center gap-2"><input type="checkbox" class="accent-[var(--primary)]" /> V1 手指数量与接触无穿模</label>
-              <label class="flex items-center gap-2"><input type="checkbox" class="accent-[var(--primary)]" /> V2/V3 姿态、比例与构图满意</label>
-              <label class="flex items-center gap-2"><input type="checkbox" class="accent-[var(--primary)]" /> V4 角色特征（光环/发色/服饰）准确</label>
-              <label class="flex items-center gap-2"><input type="checkbox" class="accent-[var(--primary)]" /> V5 光影与画风质感达标</label>
-              <label class="flex items-center gap-2"><input type="checkbox" class="accent-[var(--primary)]" /> V6 文字拼写零乱码、无多余杂字</label>
-              <div class="pt-1 flex gap-2">
-                <button id="btnApproveG2" class="flex-1 px-2.5 py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">通过 Gate 2 → 进 Krea 2</button>
-                <button id="btnApproveG3" class="flex-1 px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">通过 Gate 3 → 归档</button>
+
+            <div class="callout-rust px-4 py-3.5 space-y-2">
+              <div class="font-bold text-sm" style="color: var(--ink);">V1–V6 一票否决审图清单</div>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V1 手指数量、拇指方向与持物无穿模</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V2/V3 姿态、头身比与构图满意</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V4 角色特征（光环/发色/服饰）准确</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V5 光影层次与媒介质感达标</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V6 文字拼写零乱码、无多余杂字</label>
+              <div class="pt-2 flex gap-2">
+                <button id="btnApproveG2" class="ed-btn-primary flex-1">通过 Gate 2 → 进 Krea 2</button>
+                <button id="btnApproveG3" class="ed-btn flex-1">通过 Gate 3 → 归档</button>
               </div>
             </div>
           </div>
@@ -318,7 +486,7 @@
   </div>
 
   <script>
-    // Default demo loaded with our verified 2027 Shiroko New Year Spatial JSON
+    // Default demo loaded with verified 2027 Shiroko New Year Spatial JSON
     let doc = {
       width: 960,
       height: 1440,
@@ -361,59 +529,60 @@
     };
 
     let selectedIdx = 1;
-    let dragMode = null; // 'move' | 'tl' | 'tr' | 'bl' | 'br'
+    let dragMode = null;
     let dragStart = null;
     let origBbox = null;
 
     const canvas = document.getElementById("layoutCanvas");
     const ctx = canvas.getContext("2d");
-    const SCALE_MAX_H = 560;
+    const SCALE_MAX_H = 540;
 
     function getScale() {
-      return Math.min(SCALE_MAX_H / doc.height, 440 / doc.width);
+      return Math.min(SCALE_MAX_H / doc.height, 420 / doc.width);
     }
 
     function snap16(v, maxV) {
       return Math.max(0, Math.min(maxV, Math.round(v / 16) * 16));
     }
 
-    function getThemeColors() {
-      const cs = getComputedStyle(document.documentElement);
-      const get = (k, fb) => (cs.getPropertyValue(k) || "").trim() || fb;
-      return {
-        bg: get("--content", "#16181d"),
-        border: get("--border", "#333845"),
-        fg: get("--foreground", "#eceff4"),
-        muted: get("--muted-foreground", "#9aa4b2"),
-        textCol: get("--chart-1", "#e05a47"),
-        charCol: get("--chart-2", "#3b82f6"),
-        objCol: get("--chart-3", "#10b981"),
-        warn: get("--warning", "#f59e0b"),
-        ok: get("--success", "#22c55e"),
-        err: get("--error", "#ef4444"),
-      };
-    }
+    const PALETTE = {
+      paper: "#faf8f4",
+      grid: "#e8e2d7",
+      axis: "#c8bfb1",
+      ink: "#23211e",
+      muted: "#6c655c",
+      textStroke: "#a84226",
+      textFill: "rgba(168, 66, 38, 0.14)",
+      textFillSel: "rgba(168, 66, 38, 0.24)",
+      charStroke: "#2b4666",
+      charFill: "rgba(43, 70, 102, 0.13)",
+      charFillSel: "rgba(43, 70, 102, 0.24)",
+      objStroke: "#2f6650",
+      objFill: "rgba(47, 102, 80, 0.10)",
+      objFillSel: "rgba(47, 102, 80, 0.20)",
+      warn: "#9a6518",
+      ok: "#2f6650",
+      err: "#a84226"
+    };
 
-    function colorForLabel(label, colors) {
-      if (label === "text") return colors.textCol;
-      if (label === "character") return colors.charCol;
-      return colors.objCol;
+    function styleForLabel(label) {
+      if (label === "text") return { stroke: PALETTE.textStroke, fill: PALETTE.textFill, fillSel: PALETTE.textFillSel };
+      if (label === "character") return { stroke: PALETTE.charStroke, fill: PALETTE.charFill, fillSel: PALETTE.charFillSel };
+      return { stroke: PALETTE.objStroke, fill: PALETTE.objFill, fillSel: PALETTE.objFillSel };
     }
 
     function drawLayout() {
       const scale = getScale();
       canvas.width = Math.round(doc.width * scale);
       canvas.height = Math.round(doc.height * scale);
-      const colors = getThemeColors();
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = colors.bg;
+      ctx.fillStyle = PALETTE.paper;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // 32px grid
+      // Technical graph-paper grid
       if (document.getElementById("chkGrid").checked) {
-        ctx.strokeStyle = colors.border;
-        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = PALETTE.grid;
         ctx.lineWidth = 1;
         for (let x = 0; x <= doc.width; x += 64) {
           ctx.beginPath();
@@ -427,8 +596,7 @@
           ctx.lineTo(canvas.width, y * scale);
           ctx.stroke();
         }
-        // Center crosshairs
-        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = PALETTE.axis;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo((doc.width / 2) * scale, 0);
@@ -437,48 +605,47 @@
         ctx.lineTo(canvas.width, (doc.height / 2) * scale);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
       }
+
+      // Outer border
+      ctx.strokeStyle = PALETTE.axis;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, canvas.width - 1, canvas.height - 1);
 
       // Draw boxes in Z-order
       doc.items.forEach((item, i) => {
         const [x1, y1, x2, y2] = item.bbox;
         const rx = x1 * scale, ry = y1 * scale, rw = (x2 - x1) * scale, rh = (y2 - y1) * scale;
-        const col = colorForLabel(item.label, colors);
+        const st = styleForLabel(item.label);
         const isSel = i === selectedIdx;
 
         ctx.save();
-        ctx.fillStyle = col;
-        ctx.globalAlpha = isSel ? 0.24 : 0.12;
+        ctx.fillStyle = isSel ? st.fillSel : st.fill;
         ctx.fillRect(rx, ry, rw, rh);
-        ctx.globalAlpha = 1;
 
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isSel ? 2.5 : 1.5;
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = isSel ? 2.2 : 1.3;
         ctx.strokeRect(rx, ry, rw, rh);
 
-        // Face safe zone (top 28% height, middle 50% width of character)
+        // Face safe zone
         if (item.label === "character" && document.getElementById("chkFaceSafe").checked) {
-          const fx = rx + rw * 0.25;
-          const fy = ry;
-          const fw = rw * 0.5;
-          const fh = rh * 0.28;
-          ctx.strokeStyle = colors.warn;
+          const fx = rx + rw * 0.25, fy = ry, fw = rw * 0.5, fh = rh * 0.28;
+          ctx.strokeStyle = PALETTE.warn;
           ctx.setLineDash([4, 3]);
           ctx.lineWidth = 1.2;
           ctx.strokeRect(fx, fy, fw, fh);
           ctx.setLineDash([]);
-          ctx.fillStyle = colors.warn;
-          ctx.font = "11px sans-serif";
-          ctx.fillText("面部安全区", fx + 4, fy + 13);
+          ctx.fillStyle = PALETTE.warn;
+          ctx.font = "600 11px sans-serif";
+          ctx.fillText("面部安全区", fx + 4, fy + 14);
         }
 
-        // Big preview text inside text boxes
+        // Preview text inside text boxes
         if (item.label === "text" && item.text) {
-          ctx.fillStyle = col;
-          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = st.stroke;
+          ctx.globalAlpha = 0.88;
           const lines = item.text.split("\n");
-          const fontSize = Math.max(12, Math.min(rh / (lines.length * 1.15), rw / Math.max(3, lines[0].length * 0.65)));
+          const fontSize = Math.max(11, Math.min(rh / (lines.length * 1.15), rw / Math.max(3, lines[0].length * 0.65)));
           ctx.font = `700 ${Math.round(fontSize)}px sans-serif`;
           ctx.textBaseline = "middle";
           ctx.textAlign = "center";
@@ -491,23 +658,22 @@
           ctx.globalAlpha = 1;
         }
 
-        // Tag pill
+        // Editorial tag pill
         const tag = `#${i} ${item.label.toUpperCase()}`;
-        ctx.font = "600 11px monospace";
+        ctx.font = "600 10px monospace";
         const tw = ctx.measureText(tag).width + 10;
-        ctx.fillStyle = col;
-        ctx.fillRect(rx, Math.max(0, ry - 18), tw, 18);
+        ctx.fillStyle = st.stroke;
+        ctx.fillRect(rx, Math.max(0, ry - 17), tw, 17);
         ctx.fillStyle = "#ffffff";
-        ctx.fillText(tag, rx + 5, Math.max(13, ry - 5));
+        ctx.fillText(tag, rx + 5, Math.max(12, ry - 5));
 
-        // Resize handles on selected
         if (isSel) {
           [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].forEach(([hx, hy]) => {
             ctx.beginPath();
-            ctx.arc(hx, hy, 5, 0, Math.PI * 2);
-            ctx.fillStyle = "#ffffff";
+            ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#faf8f4";
             ctx.fill();
-            ctx.strokeStyle = col;
+            ctx.strokeStyle = st.stroke;
             ctx.lineWidth = 2;
             ctx.stroke();
           });
@@ -521,20 +687,16 @@
       const textItems = doc.items.filter(x => x.label === "text");
       const charItems = doc.items.filter(x => x.label === "character");
 
-      // 1. 16px alignment
       const badGrid = doc.items.some(it => it.bbox.some(v => v % 16 !== 0));
       checks.push({
         ok: !badGrid,
-        msg: badGrid ? "存在非 16px 倍数坐标" : `所有 ${doc.items.length} 个框严格对齐 16px 网格 (${doc.width}×${doc.height})`
+        msg: badGrid ? "存在非 16px 倍数坐标" : `全部 ${doc.items.length} 个框严格对齐 16px 网格 (${doc.width}×${doc.height})`
       });
 
-      // 2. Text x Character overlap
       if (textItems.length && charItems.length) {
         const mainText = textItems.reduce((a, b) => ((a.bbox[3] - a.bbox[1]) >= (b.bbox[3] - b.bbox[1]) ? a : b));
         const ch = charItems[0];
-        const ix1 = Math.max(mainText.bbox[0], ch.bbox[0]);
         const iy1 = Math.max(mainText.bbox[1], ch.bbox[1]);
-        const ix2 = Math.min(mainText.bbox[2], ch.bbox[2]);
         const iy2 = Math.min(mainText.bbox[3], ch.bbox[3]);
         const interH = Math.max(0, iy2 - iy1);
         const textH = Math.max(1, mainText.bbox[3] - mainText.bbox[1]);
@@ -546,19 +708,16 @@
           msg: `主标×人物纵向压字重叠：${pct}%（推荐 18%–30% 或 0% 分离）`
         });
 
-        // 3. Height ratio if >= 2 text boxes
         if (textItems.length >= 2) {
           const sorted = [...textItems].sort((a, b) => (b.bbox[3] - b.bbox[1]) - (a.bbox[3] - a.bbox[1]));
           const ratio = ((sorted[0].bbox[3] - sorted[0].bbox[1]) / Math.max(1, sorted[1].bbox[3] - sorted[1].bbox[1])).toFixed(1);
-          const okRatio = ratio >= 3.5 && ratio <= 8.0;
           checks.push({
-            ok: okRatio,
+            ok: ratio >= 3.5 && ratio <= 8.0,
             msg: `主副标高度层级比：${ratio}:1（Skill 推荐 4:1–7:1）`
           });
         }
       }
 
-      // 4. Right margin check
       const tightRight = textItems.some(it => it.bbox[2] > doc.width - 32);
       checks.push({
         ok: !tightRight,
@@ -571,11 +730,12 @@
       checks.forEach(c => {
         if (!c.ok) fails++;
         const li = document.createElement("li");
-        li.className = "flex items-center gap-2";
-        const dot = document.createElement("span");
-        dot.className = "w-2 h-2 rounded-full shrink-0";
-        dot.style.backgroundColor = c.ok ? "var(--success)" : (c.warn ? "var(--warning)" : "var(--error)");
-        li.appendChild(dot);
+        li.className = "flex items-start gap-2";
+        const mark = document.createElement("span");
+        mark.textContent = c.ok ? "✓" : "!";
+        mark.style.color = c.ok ? PALETTE.ok : (c.warn ? PALETTE.warn : PALETTE.err);
+        mark.style.fontWeight = "700";
+        li.appendChild(mark);
         const span = document.createElement("span");
         span.textContent = c.msg;
         li.appendChild(span);
@@ -583,20 +743,22 @@
       });
       const sumEl = document.getElementById("auditSummary");
       sumEl.textContent = fails === 0 ? "GATE PASS" : `${fails} 项需留意`;
-      sumEl.style.color = fails === 0 ? "var(--success)" : "var(--warning)";
+      sumEl.className = fails === 0 ? "editorial-badge-pine font-mono-tech" : "editorial-badge font-mono-tech";
     }
 
     function renderLayersAndInspector() {
       const list = document.getElementById("layerList");
       list.innerHTML = "";
-      const colors = getThemeColors();
       doc.items.forEach((item, i) => {
+        const st = styleForLabel(item.label);
         const btn = document.createElement("button");
-        btn.className = `w-full text-left px-2.5 py-1.5 rounded border flex items-center justify-between gap-2 cursor-pointer ${
-          i === selectedIdx ? "border-[var(--primary)] bg-[var(--content)] font-medium" : "border-[var(--border)] bg-transparent"
-        }`;
+        const isSel = i === selectedIdx;
+        btn.className = "w-full text-left px-3 py-2 border flex items-center justify-between gap-2 cursor-pointer transition";
+        btn.style.borderColor = isSel ? st.stroke : "var(--rule)";
+        btn.style.backgroundColor = isSel ? "var(--paper-stone)" : "var(--paper-card)";
+        btn.style.borderLeftWidth = isSel ? "3px" : "1px";
         const labelText = item.label === "text" ? `TEXT "${(item.text || "").replace(/\n/g, "\\n")}"` : item.label.toUpperCase();
-        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${colorForLabel(item.label, colors)}"></span><span>#${i} ${labelText}</span></span><span class="font-mono text-[var(--muted-foreground)] shrink-0">[${item.bbox.join(",")}]</span>`;
+        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="w-2.5 h-2.5 shrink-0" style="background:${st.stroke}"></span><span class="font-medium">#${i} ${labelText}</span></span><span class="font-mono-tech shrink-0" style="color:var(--ink-muted)">[${item.bbox.join(",")}]</span>`;
         btn.onclick = () => { selectedIdx = i; syncUI(); };
         list.appendChild(btn);
       });
@@ -605,7 +767,7 @@
       const box = document.getElementById("inspectorBox");
       if (!it) { box.classList.add("hidden"); return; }
       box.classList.remove("hidden");
-      document.getElementById("inspTitle").textContent = `选中框 #${selectedIdx} (${it.label})`;
+      document.getElementById("inspTitle").textContent = `选中框 #${selectedIdx} · ${it.label.toUpperCase()}`;
       document.getElementById("inpX1").value = it.bbox[0];
       document.getElementById("inpY1").value = it.bbox[1];
       document.getElementById("inpX2").value = it.bbox[2];
@@ -656,15 +818,9 @@
       const unlocked = cb1 && cb2 && cb1.checked && cb2.checked && !overLimit;
       btnCopy.disabled = !unlocked;
       btnDl.disabled = !unlocked;
-      if (unlocked) {
-        btnCopy.textContent = "✓ 复制确认包发给 AI（解锁 MOSS）";
-        btnCopy.className = "flex-1 px-3 py-2 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium transition cursor-pointer";
-        btnDl.className = "px-3 py-2 rounded border border-[var(--border)] bg-[var(--content)] transition cursor-pointer";
-      } else {
-        btnCopy.textContent = overLimit ? "⚠ 超出 4000 字上限，请精简" : "🔒 请先勾选上方两项确认";
-        btnCopy.className = "flex-1 px-3 py-2 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium transition opacity-40 cursor-not-allowed";
-        btnDl.className = "px-3 py-2 rounded border border-[var(--border)] bg-[var(--content)] transition opacity-40 cursor-not-allowed";
-      }
+      btnCopy.textContent = unlocked
+        ? "✓ 复制确认包发给 AI（解锁 MOSS）"
+        : (overLimit ? "⚠ 超出 4000 字上限，请精简" : "🔒 请先勾选上方两项确认");
     }
 
     function runPromptLint(compiled) {
@@ -676,15 +832,13 @@
       });
 
       const fullText = ((doc.summary && doc.summary.caption) || "") + " " + doc.items.map(i => i.caption || "").join(" ");
-      const fontRegex = /\b(helvetica|futura|impact|gotham|montserrat|arial|bebas|didot|bodoni|times new roman|comic sans)\b/i;
-      const fontMatch = fullText.match(fontRegex);
+      const fontMatch = fullText.match(/\b(helvetica|futura|impact|gotham|montserrat|arial|bebas|didot|bodoni|times new roman|comic sans)\b/i);
       checks.push({
         ok: !fontMatch,
         msg: fontMatch ? `检测到商业字体名「${fontMatch[0]}」（v11.0 禁止）` : "无商业字体名泄露（符合 v11.0）"
       });
 
-      const negRegex = /\b(no halo|no extra fingers|no text|without watermark|no blur|bad anatomy)\b/i;
-      const negMatch = fullText.match(negRegex);
+      const negMatch = fullText.match(/\b(no halo|no extra fingers|no text|without watermark|no blur|bad anatomy)\b/i);
       checks.push({
         ok: !negMatch,
         warn: Boolean(negMatch),
@@ -703,11 +857,12 @@
       checks.forEach(c => {
         if (!c.ok) fails++;
         const li = document.createElement("li");
-        li.className = "flex items-center gap-2";
-        const dot = document.createElement("span");
-        dot.className = "w-2 h-2 rounded-full shrink-0";
-        dot.style.backgroundColor = c.ok ? "var(--success)" : (c.warn ? "var(--warning)" : "var(--error)");
-        li.appendChild(dot);
+        li.className = "flex items-start gap-2";
+        const mark = document.createElement("span");
+        mark.textContent = c.ok ? "✓" : "!";
+        mark.style.color = c.ok ? PALETTE.ok : (c.warn ? PALETTE.warn : PALETTE.err);
+        mark.style.fontWeight = "700";
+        li.appendChild(mark);
         const span = document.createElement("span");
         span.textContent = c.msg;
         li.appendChild(span);
@@ -715,11 +870,11 @@
       });
       const badge = document.getElementById("promptLintBadge");
       badge.textContent = fails === 0 ? "LINT PASS" : `${fails} 项需处理`;
-      badge.style.color = fails === 0 ? "var(--success)" : "var(--warning)";
+      badge.className = fails === 0 ? "editorial-badge-pine font-mono-tech" : "editorial-badge font-mono-tech";
 
       const cc = document.getElementById("charCountBadge");
       cc.textContent = `${len} / 4000`;
-      cc.style.color = len <= 4000 ? "var(--success)" : "var(--error)";
+      cc.className = len <= 4000 ? "editorial-badge-pine font-mono-tech" : "editorial-badge font-mono-tech";
     }
 
     function renderPromptPanel(skipRebuildInputs = false) {
@@ -734,14 +889,16 @@
 
         const container = document.getElementById("promptItemsList");
         container.innerHTML = "";
-        const colors = getThemeColors();
         doc.items.forEach((it, i) => {
+          const st = styleForLabel(it.label);
           const card = document.createElement("div");
-          card.className = "rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2";
+          card.className = "figure-frame space-y-2";
+          card.style.borderLeftWidth = "3px";
+          card.style.borderLeftColor = st.stroke;
 
           const header = document.createElement("div");
-          header.className = "flex items-center justify-between gap-2";
-          header.innerHTML = `<span class="flex items-center gap-2 font-semibold"><span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${colorForLabel(it.label, colors)}"></span>#${i} ${it.label.toUpperCase()} (${it.z_layer || "bg"})</span><span class="font-mono text-[var(--muted-foreground)]">[${it.bbox.join(", ")}]</span>`;
+          header.className = "flex items-center justify-between gap-2 text-xs";
+          header.innerHTML = `<strong style="color:${st.stroke}">#${i} ${it.label.toUpperCase()} (${it.z_layer || "bg"})</strong><span class="font-mono-tech" style="color:var(--ink-muted)">[${it.bbox.join(", ")}]</span>`;
           card.appendChild(header);
 
           if (it.label === "text") {
@@ -749,7 +906,7 @@
             tInp.type = "text";
             tInp.value = it.text || "";
             tInp.placeholder = "精确渲染文字（区分大小写）";
-            tInp.className = "w-full bg-[var(--card)] border border-[var(--border)] rounded px-2 py-1 font-mono text-xs";
+            tInp.className = "ed-input w-full px-2.5 py-1 font-mono-tech text-xs";
             tInp.oninput = (e) => {
               it.text = e.target.value;
               resetConfirmLock();
@@ -762,7 +919,7 @@
           const cArea = document.createElement("textarea");
           cArea.rows = 2;
           cArea.value = it.caption || "";
-          cArea.className = "w-full bg-[var(--card)] border border-[var(--border)] rounded p-2 text-xs leading-relaxed";
+          cArea.className = "ed-textarea w-full p-2 text-xs leading-relaxed";
           cArea.oninput = (e) => {
             it.caption = e.target.value;
             resetConfirmLock();
@@ -791,10 +948,7 @@
     function canvasPos(e) {
       const r = canvas.getBoundingClientRect();
       const scale = getScale();
-      return {
-        x: (e.clientX - r.left) / scale,
-        y: (e.clientY - r.top) / scale
-      };
+      return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
     }
 
     canvas.addEventListener("pointerdown", (e) => {
@@ -802,30 +956,22 @@
       const scale = getScale();
       const hitTol = 12 / scale;
 
-      // Check selected corners first
       const sel = doc.items[selectedIdx];
       if (sel) {
         const [x1, y1, x2, y2] = sel.bbox;
-        const corners = [["tl", x1, y1], ["tr", x2, y1], ["bl", x1, y2], ["br", x2, y2]];
-        for (const [name, cx, cy] of corners) {
+        for (const [name, cx, cy] of [["tl", x1, y1], ["tr", x2, y1], ["bl", x1, y2], ["br", x2, y2]]) {
           if (Math.hypot(p.x - cx, p.y - cy) <= hitTol) {
-            dragMode = name;
-            dragStart = p;
-            origBbox = [...sel.bbox];
+            dragMode = name; dragStart = p; origBbox = [...sel.bbox];
             canvas.setPointerCapture(e.pointerId);
             return;
           }
         }
       }
 
-      // Hit-test topmost box
       for (let i = doc.items.length - 1; i >= 0; i--) {
         const [x1, y1, x2, y2] = doc.items[i].bbox;
         if (p.x >= x1 && p.x <= x2 && p.y >= y1 && p.y <= y2) {
-          selectedIdx = i;
-          dragMode = "move";
-          dragStart = p;
-          origBbox = [...doc.items[i].bbox];
+          selectedIdx = i; dragMode = "move"; dragStart = p; origBbox = [...doc.items[i].bbox];
           canvas.setPointerCapture(e.pointerId);
           syncUI();
           return;
@@ -838,15 +984,13 @@
       document.getElementById("cursorCoord").textContent = `x: ${snap16(p.x, doc.width)}, y: ${snap16(p.y, doc.height)}`;
       if (!dragMode || !origBbox) return;
       const it = doc.items[selectedIdx];
-      const dx = p.x - dragStart.x;
-      const dy = p.y - dragStart.y;
+      const dx = p.x - dragStart.x, dy = p.y - dragStart.y;
       let [x1, y1, x2, y2] = origBbox;
       if (dragMode === "move") {
         const w = x2 - x1, h = y2 - y1;
         x1 = snap16(x1 + dx, doc.width - w);
         y1 = snap16(y1 + dy, doc.height - h);
-        x2 = x1 + w;
-        y2 = y1 + h;
+        x2 = x1 + w; y2 = y1 + h;
       } else {
         if (dragMode.includes("l")) x1 = snap16(x1 + dx, x2 - 32);
         if (dragMode.includes("r")) x2 = Math.max(x1 + 32, snap16(x2 + dx, doc.width));
@@ -946,8 +1090,10 @@
       await navigator.clipboard.writeText(JSON.stringify(doc, null, 2));
       const el = document.getElementById("copyStatus");
       el.classList.remove("hidden");
-      document.getElementById("gate1Badge").textContent = "已确认 ✓";
-      document.getElementById("gate2Badge").textContent = "已解锁 MOSS";
+      const g1 = document.getElementById("gate1Badge");
+      const g2 = document.getElementById("gate2Badge");
+      g1.textContent = "已确认 ✓"; g1.className = "editorial-badge-pine ml-1";
+      g2.textContent = "已解锁 MOSS"; g2.className = "editorial-badge ml-1";
       setTimeout(() => el.classList.add("hidden"), 4000);
     };
     document.getElementById("btnDownloadJson").onclick = () => {
@@ -972,7 +1118,7 @@
       });
     };
 
-    // Tabs (1: Layout, 2: Prompt Confirm, 3: Review)
+    // Tabs
     const tabs = {
       layout: { panel: document.getElementById("panelLayout"), btn: document.getElementById("btnTabLayout") },
       prompt: { panel: document.getElementById("panelPrompt"), btn: document.getElementById("btnTabPrompt") },
@@ -982,10 +1128,10 @@
       Object.entries(tabs).forEach(([k, { panel, btn }]) => {
         if (k === activeKey) {
           panel.classList.remove("hidden");
-          btn.className = "px-3 py-1.5 tab-active transition cursor-pointer";
+          btn.classList.add("active");
         } else {
           panel.classList.add("hidden");
-          btn.className = "px-3 py-1.5 tab-idle transition cursor-pointer";
+          btn.classList.remove("active");
         }
       });
       if (activeKey === "layout") drawLayout();
@@ -997,7 +1143,7 @@
     tabs.review.btn.onclick = () => switchTab("review");
     document.getElementById("btnGoPrompt").onclick = () => switchTab("prompt");
 
-    // TAB 2: Curtain Compare + 200% Loupe
+    // TAB 3: Curtain Compare + 200% Loupe
     let imgA = null, imgB = null;
     const cmpCanvas = document.getElementById("compareCanvas");
     const cmpCtx = cmpCanvas.getContext("2d");
@@ -1006,10 +1152,7 @@
 
     function loadLocalImage(file, slot) {
       const img = new Image();
-      img.onload = () => {
-        if (slot === "A") imgA = img; else imgB = img;
-        drawCompare();
-      };
+      img.onload = () => { if (slot === "A") imgA = img; else imgB = img; drawCompare(); };
       img.src = URL.createObjectURL(file);
     }
     document.getElementById("fileImgA").onchange = e => e.target.files[0] && loadLocalImage(e.target.files[0], "A");
@@ -1017,14 +1160,13 @@
     document.getElementById("curtainSlider").oninput = () => drawCompare();
 
     function drawCompare() {
-      const colors = getThemeColors();
       const ref = imgA || imgB;
       if (!ref) {
         cmpCanvas.width = 560; cmpCanvas.height = 420;
-        cmpCtx.fillStyle = colors.bg;
+        cmpCtx.fillStyle = PALETTE.paper;
         cmpCtx.fillRect(0, 0, cmpCanvas.width, cmpCanvas.height);
-        cmpCtx.fillStyle = colors.muted;
-        cmpCtx.font = "14px sans-serif";
+        cmpCtx.fillStyle = PALETTE.muted;
+        cmpCtx.font = "13px sans-serif";
         cmpCtx.textAlign = "center";
         cmpCtx.fillText("点击上方载入 Stage 1 (MOSS) 与 Stage 2 (Krea 2) PNG 进行卷帘对比", cmpCanvas.width / 2, cmpCanvas.height / 2);
         return;
@@ -1045,7 +1187,7 @@
         cmpCtx.restore();
       }
       if (imgA && imgB) {
-        cmpCtx.strokeStyle = "#ffffff";
+        cmpCtx.strokeStyle = PALETTE.rust;
         cmpCtx.lineWidth = 2;
         cmpCtx.beginPath();
         cmpCtx.moveTo(split, 0);
@@ -1071,14 +1213,16 @@
     });
 
     document.getElementById("btnApproveG2").onclick = () => {
-      document.getElementById("gate2Badge").textContent = "已通过 ✓";
-      document.getElementById("gate3Badge").textContent = "可进 Krea 2";
+      const g2 = document.getElementById("gate2Badge");
+      const g3 = document.getElementById("gate3Badge");
+      g2.textContent = "已通过 ✓"; g2.className = "editorial-badge-pine ml-1";
+      g3.textContent = "可进 Krea 2"; g3.className = "editorial-badge ml-1";
     };
     document.getElementById("btnApproveG3").onclick = () => {
-      document.getElementById("gate3Badge").textContent = "已归档 ✓";
+      const g3 = document.getElementById("gate3Badge");
+      g3.textContent = "已归档 ✓"; g3.className = "editorial-badge-pine ml-1";
     };
 
-    window.addEventListener("themechange", () => { drawLayout(); drawCompare(); });
     syncUI();
   </script>
 </body>
