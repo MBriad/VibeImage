@@ -226,7 +226,7 @@
               <span id="cursorCoord" class="font-mono-tech" style="color: var(--ink-muted);">x: 0, y: 0</span>
             </div>
 
-            <!-- Controls Row -->
+            <!-- Controls Row 1: Canvas Size & Layers -->
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex flex-wrap items-center gap-2.5">
                 <label class="flex items-center gap-1.5" style="color: var(--ink-muted);">
@@ -255,6 +255,25 @@
               </div>
             </div>
 
+            <!-- Controls Row 2: 3D Frustum Underlay (2D BBox over 3D Mannequin) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 border text-xs" style="background-color: var(--paper-stone); border-color: var(--rule);">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="editorial-badge-navy font-mono-tech">3D 透视底图</span>
+                <label class="ed-btn">
+                  载入 3D / 2D 预览图
+                  <input id="fileUnderlay3d" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btnClearUnderlay" class="ed-btn hidden">清除底图</button>
+              </div>
+              <label class="flex items-center gap-1.5 font-mono-tech" style="color: var(--ink-muted);">
+                透明度 <span id="underlayAlphaVal">55%</span>
+                <input id="underlayOpacity" type="range" min="0" max="100" value="55" class="w-20" style="accent-color: var(--navy);" />
+              </label>
+            </div>
+
+            <!-- Optional 3D Frustum Camera/Light Metadata Strip (shown when frustum layout.json is imported) -->
+            <div id="frustumMetaStrip" class="hidden px-3 py-2 text-xs font-mono-tech border" style="background-color: var(--navy-soft); border-color: var(--navy); color: var(--navy);"></div>
+
             <!-- Canvas Container -->
             <div class="flex justify-center py-2 overflow-x-auto" style="background-color: var(--paper);">
               <canvas id="layoutCanvas" class="max-w-full cursor-crosshair"></canvas>
@@ -263,7 +282,7 @@
 
           <!-- Editorial "读图" note matching the reference image -->
           <p class="text-xs sm:text-sm leading-relaxed m-0" style="color: var(--ink-muted);">
-            <strong style="color: var(--rust);">读图</strong>　红色框为 <span class="inline-pill">TEXT</span> 主副标平面，蓝色框为 <span class="inline-pill">CHARACTER</span> 前景人物，绿色框为 <span class="inline-pill">OBJECT</span> 远景环境；点击框体拖拽移动、拖拽四角圆点缩放，确保主标与人物纵向压字重叠保持在「18%–30%」且面部安全区「0% 遮挡」。
+            <strong style="color: var(--rust);">读图</strong>　可载入 <span class="inline-pill">frustum_preview.py</span> 渲染的 3D 人偶透视图（<span class="inline-pill">standard</span> / <span class="inline-pill">depth</span>）垫在画布下方，或直接导入其 <span class="inline-pill">layout.json</span> 自动对齐 2D 骨架；红框为 <span class="inline-pill">TEXT</span>、蓝框为 <span class="inline-pill">CHARACTER</span>、绿框为 <span class="inline-pill">OBJECT</span>，确保主标压字「18%–30%」且面部安全区「0% 遮挡」。
           </p>
         </div>
 
@@ -571,6 +590,8 @@
       return { stroke: PALETTE.objStroke, fill: PALETTE.objFill, fillSel: PALETTE.objFillSel };
     }
 
+    let underlayImg = null;
+
     function drawLayout() {
       const scale = getScale();
       canvas.width = Math.round(doc.width * scale);
@@ -579,6 +600,15 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = PALETTE.paper;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 3D Frustum / 2D reference underlay
+      if (underlayImg) {
+        const alpha = Number(document.getElementById("underlayOpacity").value) / 100;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(underlayImg, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
 
       // Technical graph-paper grid
       if (document.getElementById("chkGrid").checked) {
@@ -1104,13 +1134,55 @@
       a.download = "moss_layout_confirmed.json";
       a.click();
     };
+    document.getElementById("fileUnderlay3d").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        underlayImg = img;
+        document.getElementById("btnClearUnderlay").classList.remove("hidden");
+        drawLayout();
+      };
+      img.src = URL.createObjectURL(f);
+    };
+    document.getElementById("btnClearUnderlay").onclick = () => {
+      underlayImg = null;
+      document.getElementById("fileUnderlay3d").value = "";
+      document.getElementById("btnClearUnderlay").classList.add("hidden");
+      drawLayout();
+    };
+    document.getElementById("underlayOpacity").oninput = (e) => {
+      document.getElementById("underlayAlphaVal").textContent = `${e.target.value}%`;
+      drawLayout();
+    };
+
     document.getElementById("fileImportJson").onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;
       f.text().then(txt => {
         const parsed = JSON.parse(txt);
-        if (parsed.width && parsed.height && Array.isArray(parsed.items)) {
+        const strip = document.getElementById("frustumMetaStrip");
+        // Support frustum_preview.py layout.json (with moss_draft_skeleton + camera + light)
+        if (parsed.moss_draft_skeleton && Array.isArray(parsed.moss_draft_skeleton.items)) {
+          const skel = parsed.moss_draft_skeleton;
+          doc = {
+            width: skel.width || (parsed.canvas && parsed.canvas.width) || 960,
+            height: skel.height || (parsed.canvas && parsed.canvas.height) || 1440,
+            bbox_coord_space: skel.bbox_coord_space || "abs",
+            bbox_format: skel.bbox_format || "xyxy",
+            summary: skel.summary || { caption: parsed.composition_summary || "", meta: [], canvas: "single" },
+            items: skel.items
+          };
+          const cam = parsed.camera || {};
+          const lt = parsed.light || {};
+          strip.textContent = `3D Frustum 已导入 · 焦距 ~${cam.equiv_focal_mm || "?"}mm · pitch ${cam.pitch_deg ?? 0}° · 光源 ${lt.clock || "?"} (仰角 ${lt.elevation_deg ?? "?"}°)`;
+          strip.classList.remove("hidden");
+          selectedIdx = 0;
+          resetConfirmLock();
+          syncUI();
+        } else if (parsed.width && parsed.height && Array.isArray(parsed.items)) {
           doc = parsed;
+          strip.classList.add("hidden");
           selectedIdx = 0;
           resetConfirmLock();
           syncUI();
