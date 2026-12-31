@@ -168,6 +168,9 @@ def load_jobs(profile: dict) -> list[dict]:
 
 
 def build_anima_graph(job: dict, profile: dict) -> dict:
+    input_image = str(job.get("input_image") or "").strip()
+    denoise = float(job.get("denoise", 0.42 if input_image else 1.0))
+
     graph = {
         "1": {
             "class_type": "UNETLoader",
@@ -189,11 +192,24 @@ def build_anima_graph(job: dict, profile: dict) -> dict:
             "class_type": "CLIPTextEncode",
             "inputs": {"text": job.get("negative_prompt", ""), "clip": ["2", 0]},
         },
-        "6": {
+    }
+
+    if input_image:
+        graph["6"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": Path(input_image).name},
+        }
+        graph["10"] = {
+            "class_type": "VAEEncode",
+            "inputs": {"pixels": ["6", 0], "vae": ["3", 0]},
+        }
+        latent_ref = ["10", 0]
+    else:
+        graph["6"] = {
             "class_type": "EmptyLatentImage",
             "inputs": {"width": int(job["width"]), "height": int(job["height"]), "batch_size": 1},
-        },
-    }
+        }
+        latent_ref = ["6", 0]
 
     model_ref = ["1", 0]
     for idx, lora in enumerate(job.get("loras", []), 1):
@@ -217,13 +233,13 @@ def build_anima_graph(job: dict, profile: dict) -> dict:
             "model": model_ref,
             "positive": ["4", 0],
             "negative": ["5", 0],
-            "latent_image": ["6", 0],
+            "latent_image": latent_ref,
             "seed": int(job["seed"]),
             "steps": int(job.get("steps", profile["steps"])),
             "cfg": float(job.get("cfg", profile["cfg"])),
             "sampler_name": job.get("sampler_name", profile["sampler_name"]),
             "scheduler": job.get("scheduler", profile["scheduler"]),
-            "denoise": 1.0,
+            "denoise": denoise,
         },
     }
     graph["8"] = {
@@ -347,7 +363,18 @@ def main() -> None:
     summary = []
     for idx, job in enumerate(jobs, 1):
         t0 = time.monotonic()
-        print(f"\n[{idx}/{len(jobs)}] Running {job['id']} ({job['width']}x{job['height']})...", flush=True)
+        input_image = str(job.get("input_image") or "").strip()
+        denoise = float(job.get("denoise", 0.42 if input_image else 1.0))
+        if input_image:
+            src_path = Path(input_image)
+            if not src_path.is_file():
+                raise FileNotFoundError(f"Missing input_image for img2img job {job['id']}: {src_path}")
+            in_dir = COMFY / "input"
+            in_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_path, in_dir / src_path.name)
+            print(f"\n[{idx}/{len(jobs)}] Running img2img {job['id']} (denoise={denoise}, src={src_path.name})...", flush=True)
+        else:
+            print(f"\n[{idx}/{len(jobs)}] Running {job['id']} ({job['width']}x{job['height']})...", flush=True)
         graph = build_anima_graph(job, profile)
         resp = api_post("/prompt", {"prompt": graph, "client_id": str(uuid.uuid4())})
         prompt_id = resp["prompt_id"]
@@ -405,6 +432,8 @@ def main() -> None:
             cfg=job.get("cfg", profile["cfg"]),
             sampler=job.get("sampler_name", profile["sampler_name"]),
             scheduler=job.get("scheduler", profile["scheduler"]),
+            denoise=denoise,
+            input_image=Path(input_image).name if input_image else None,
             loras=job.get("loras", []),
             weights=targets,
             image=target.name,
