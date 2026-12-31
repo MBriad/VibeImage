@@ -67,7 +67,7 @@ Wait for the user to approve or tweak before calling MOSS or allocating compute.
      - `colab exec -s anilab-krea2 --timeout 900 --env ANILAB_JOB_FILE=/content/krea2_job.json -f scripts/run_krea2_6lora.py` (`img2img` `denoise 0.35–0.45`; 5-LoRA without `05_light_slider` for softer watercolor dawn, or full 6-LoRA for crisp directional bloom)
      - `colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py` (`img2img` `denoise 0.4–0.5` for private MOSS LoRAs)
      - `colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
-   - **Optional Surgical Polish (0 CU, ~15s)**: If 200% `V1–V6` audit catches a local hand or text defect, fix it via ModelScope `Qwen/Qwen-Image-2.1-Turbo` (`--image-url` or base64 data URI, always pass explicit `--size` matching the source canvas).
+    - **Stage 3 Surgical Polish (0 CU, ~15–25s, follow `.agents/skills/qwen-surgical-edit/SKILL.md`)**: Always audit **every visible hand** (foreground, waist/trailing, AND distant small hands `<120px`) at 200%–300%. Preserve full-body Krea 2 pose biomechanics and use **3× zoomed patch-crop + feathered composite** for distant small hands (`<120px`) via ModelScope `Qwen/Qwen-Image-2.1-Turbo`.
 4. Download outputs (`01-seed-<seed>.png`, `01-seed-<seed>.json`, `workflow_api.json`, `preview.jpg`, `summary.json`).
 5. **Mandatory teardown**:
    ```bash
@@ -79,15 +79,15 @@ Wait for the user to approve or tweak before calling MOSS or allocating compute.
 1. Upload each completed run folder (`PNG` + `JSON` + `workflow_api.json` + `preview.jpg`) under Google Drive `AniLab/Generations/<YYYYMMDD-HHMMSS-<slug>>/`.
 2. **Strict visual audit (NEVER skip detail checks or `prompt-craft v11.0` criteria)**:
    - **Restate & check off `references/critique-and-rules.md` explicitly**: `P1–P8` pre-delivery gates + `V1–V6` one-vote-veto review sheet (V1 解剖与手部 / V2 姿态与朝向 / V3 几何与比例 / V4 主体身份与标志特征 / V5 影调与画风/媒介 / V6 文字与干净度).
-   - **Mandatory 200% close-up crop audit** (via Pillow): Explicitly inspect **every hand/finger count**, **hand-to-prop contact** (handlebars, brake levers, bottles, weapons — check for clipping or levers passing through fingers), **face/head occlusion**, and **text edges** before calling a render "clean" or promoting it to `Finals/` / `README` banners. If any defect exists, report it honestly and triage it as **A / B / C / D**.
+   - **Mandatory 200%–300% all-hands crop audit** (via Pillow): Explicitly inspect **every hand in the entire frame** (foreground hero hand, waist/trailing secondary hand, AND distant midground hands), **pose biomechanics**, **hand-to-prop/strap contact**, **face/head occlusion**, and **text edges** before calling a render "clean". If any defect exists, report it honestly and triage it as **A / B / C / D**.
 3. Report results concisely with Drive links, exact resolution, elapsed time, `V1–V6` checklist, honest defect notes (if any), and verified `0.00/hr` billing status.
 
-### Step 5: Single-variable iteration & Qwen-Image-2.1 second-pass retouch
+### Step 5: Single-variable iteration & Qwen-Image-2.1 surgical retouch
 - **Prompt iteration**: Never rewrite the whole prompt. Follow `prompt-craft/references/critique-and-rules.md` **A/B/C/D** root-cause triage and change only 1–2 sentences with `--lock-against <orig.json>`.
-- **Surgical local retouch (Golden Pipeline: MOSS → Qwen-Image-2.1-Turbo)**: When composition, lighting, and typography are already strong but a local region has a structural/hand/prop defect, run `scripts/run_qwen_edit.py` (`Qwen-Image-2.1-Turbo`, 8 steps, CFG 1.0, `resolution=0`) with an explicit preservation + local-fix instruction referencing `<image1>`, then re-run the Step 4 `V1–V6` + 200% close-up audit.
-- Recommend opening `web/index.html` (AniLab Compare) for side-by-side or A/B curtain inspection of downloaded `Generations/` folders.
+- **Surgical local retouch (follow `.agents/skills/qwen-surgical-edit/SKILL.md`)**: When composition, lighting, and brushwork are strong (e.g., after Krea 2 6-LoRA) but hands/eyes/props have local defects, run ModelScope `Qwen/Qwen-Image-2.1-Turbo` (`0 CU`) keeping full-body kinetic pose logic intact, using **3× zoomed patch-crop + feathered paste-back** for small/distant hands (`<120px`), then re-run 300% `V1–V6` audit.
+- Open `web/index.html` (AniLab Unified Studio) for 3D/2D layout, prompt confirmation, Stage 2 LoRA/denoise tuning, Stage 3 Qwen patch directives, and A/B curtain inspection.
 
 ## Guardrails
 - Follow `AGENTS.md`: open-source first, keep large weights/PNGs/secrets out of Git commits, and preserve generation JSON alongside every PNG.
-- Never print, paste, or commit API keys (`CIVITAI_API_KEY`, `HF_TOKEN`).
+- Never print, paste, or commit API keys (`CIVITAI_API_KEY`, `HF_TOKEN`, `MODELSCOPE_API_TOKEN`).
 - Never leave an idle Colab GPU running.
