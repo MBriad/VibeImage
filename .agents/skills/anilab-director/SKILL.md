@@ -49,7 +49,7 @@ Wait for the user to approve or tweak before calling MOSS or allocating compute.
 
 ### Step 3: Execute headlessly (3-Stage Pipeline with 2 Mandatory Human Stop Gates)
 1. **Gate 1 — MOSS Spatial BBox + Prompt Confirmation (MANDATORY STOP)**:
-   - After passing `frustum_preview.py`, `lint.py --mode spatial`, and `deliver_prompt.py --mode spatial`, present the interactive layout & prompt confirmation preview (`web/moss_studio.html` / standalone HTML artifact) showing:
+   - After passing `frustum_preview.py`, `lint.py --mode spatial`, and `deliver_prompt.py --mode spatial`, present the interactive layout & prompt confirmation preview (`web/index.html` unified studio / standalone HTML artifact) showing:
      - **Tab 1 (Layout BBox)**: all `text` / `character` / `object` boxes, `18%–30%` overlap, and face safe zone.
      - **Tab 2 (Prompt Confirmation)**: full `summary.caption`, `summary.meta`, every box's `text` & `caption`, exact compiled MOSS prompt, live `4000`-char meter, and `prompt-craft v11.0` lint check.
    - **STOP and wait for the user to approve both the layout AND the prompt** — NEVER feed an unconfirmed prompt directly to MOSS.
