@@ -1,12 +1,17 @@
-"""Standalone headless ComfyUI runner for Krea 2 Turbo 6-LoRA dual-recipe test.
+"""Standalone headless ComfyUI runner for Krea 2 Turbo (txt2img or img2img).
 
 Executed on a Colab GPU VM via:
-    colab exec -s krea2-6lora -f scripts/run_krea2_6lora.py
+    colab exec -s anilab-krea2 --timeout 900 --env ANILAB_JOB_FILE=/content/krea2_job.json -f scripts/run_krea2_6lora.py
+
+Optional environment overrides:
+    ANILAB_JOB_FILE   JSON file containing a job dict or list of job dicts
+    ANILAB_LOWVRAM    auto | true | false (default: auto; enables --lowvram on T4)
 """
 
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -256,7 +261,19 @@ def find_output_images(history: dict, preferred_node: str = "18") -> list[dict]:
     return []
 
 
+def load_jobs() -> list[dict]:
+    job_file = os.environ.get("ANILAB_JOB_FILE", "").strip()
+    if job_file:
+        data = json.loads(Path(job_file).read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else [data]
+    return TASKS
+
+
 def build_krea2_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -> dict:
+    input_image = str(job.get("input_image") or "").strip()
+    s1 = job["stage1"]
+    denoise = float(job.get("denoise", s1.get("denoise", 0.45 if input_image else 1.0)))
+
     graph = {
         "1": {
             "class_type": "UNETLoader",
@@ -274,14 +291,27 @@ def build_krea2_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -
             "class_type": "CLIPTextEncode",
             "inputs": {"text": job["prompt"], "clip": ["20", 0]},
         },
-        "6": {
-            "class_type": "EmptyLatentImage",
-            "inputs": {"width": int(job["width"]), "height": int(job["height"]), "batch_size": 1},
-        },
     }
 
+    if input_image:
+        graph["7"] = {
+            "class_type": "LoadImage",
+            "inputs": {"image": Path(input_image).name},
+        }
+        graph["8"] = {
+            "class_type": "VAEEncode",
+            "inputs": {"pixels": ["7", 0], "vae": ["21", 0]},
+        }
+        latent_ref = ["8", 0]
+    else:
+        graph["6"] = {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"width": int(job["width"]), "height": int(job["height"]), "batch_size": 1},
+        }
+        latent_ref = ["6", 0]
+
     model_ref = ["1", 0]
-    for idx, lora in enumerate(job["loras"], 1):
+    for idx, lora in enumerate(job.get("loras", []), 1):
         strength = float(lora["strength"])
         if strength == 0.0:
             continue
@@ -296,7 +326,7 @@ def build_krea2_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -
         }
         model_ref = [node_id, 0]
 
-    if job["negative_mode"] == "zero_out":
+    if job.get("negative_mode", "zero_out") == "zero_out":
         graph["5"] = {
             "class_type": "ConditioningZeroOut",
             "inputs": {"conditioning": ["4", 0]},
@@ -304,23 +334,22 @@ def build_krea2_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -
     else:
         graph["5"] = {
             "class_type": "CLIPTextEncode",
-            "inputs": {"text": job["negative_prompt"], "clip": ["20", 0]},
+            "inputs": {"text": job.get("negative_prompt", ""), "clip": ["20", 0]},
         }
 
-    s1 = job["stage1"]
     graph["16"] = {
         "class_type": "KSampler",
         "inputs": {
             "model": model_ref,
             "positive": ["4", 0],
             "negative": ["5", 0],
-            "latent_image": ["6", 0],
+            "latent_image": latent_ref,
             "seed": int(job["seed"]),
             "steps": int(s1["steps"]),
             "cfg": float(s1["cfg"]),
             "sampler_name": s1["sampler"],
             "scheduler": s1["scheduler"],
-            "denoise": 1.0,
+            "denoise": denoise,
         },
     }
 
@@ -369,14 +398,20 @@ def build_krea2_graph(job: dict, dit_name: str, clip_name: str, vae_name: str) -
 
 
 def main() -> None:
+    jobs = load_jobs()
     print("=== [1/5] GPU Check ===", flush=True)
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA not available")
     props = torch.cuda.get_device_properties(0)
+    vram_gib = props.total_memory / 1024**3
     native_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
-    print(f"GPU: {props.name} | VRAM: {props.total_memory / 1024**3:.1f} GiB | Native BF16: {native_bf16}", flush=True)
+    print(f"GPU: {props.name} | VRAM: {vram_gib:.1f} GiB | Native BF16: {native_bf16}", flush=True)
+
+    is_low_vram_gpu = (vram_gib < 18.0) or (not native_bf16)
+    lowvram_env = os.environ.get("ANILAB_LOWVRAM", "auto").strip().lower()
+    use_lowvram = is_low_vram_gpu if lowvram_env == "auto" else lowvram_env in ("1", "true", "yes")
     if not native_bf16:
-        raise RuntimeError("Krea 2 requires native BF16 GPU (L4/A100)")
+        print(f"[T4-COMPAT] Non-native BF16 GPU detected; running with --lowvram={use_lowvram}.", flush=True)
 
     print("=== [2/5] Install / Check ComfyUI ===", flush=True)
     if not (COMFY / "main.py").exists():
@@ -403,15 +438,23 @@ def main() -> None:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-r", str(COMFY / "requirements.txt")])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "huggingface_hub", "Pillow"])
 
-    print("=== [3/5] Verify 6 LoRAs ===", flush=True)
+    print("=== [3/5] Verify Referenced LoRAs ===", flush=True)
     lora_dir = COMFY / "models" / "loras"
     lora_dir.mkdir(parents=True, exist_ok=True)
-    for fname in EXPECTED_LORAS:
-        p = lora_dir / fname
-        ok, msg = verify_safetensors(p)
-        print(f"  LoRA {fname}: ok={ok} ({msg})", flush=True)
-        if not ok:
-            raise RuntimeError(f"Missing or invalid LoRA: {p} ({msg})")
+    seen_loras = set()
+    for job in jobs:
+        for lora in job.get("loras", []):
+            fname = lora["file"]
+            if fname in seen_loras:
+                continue
+            seen_loras.add(fname)
+            p = lora_dir / fname
+            ok, msg = verify_safetensors(p)
+            print(f"  LoRA {fname}: ok={ok} ({msg})", flush=True)
+            if not ok:
+                raise RuntimeError(f"Missing or invalid LoRA: {p} ({msg})")
+    if not seen_loras:
+        print("  (no LoRAs requested)", flush=True)
 
     print("=== [4/5] Download Comfy-Org/Krea-2 Base Weights ===", flush=True)
     base_files = [
@@ -434,13 +477,16 @@ def main() -> None:
             raise RuntimeError(f"Invalid base weight {local_path.name}: {msg}")
         print(f"  [OK] {local_path.name} ({msg})", flush=True)
 
-    print("=== [5/5] Start Headless ComfyUI & Run Dual Recipes ===", flush=True)
+    print("=== [5/5] Start Headless ComfyUI & Run Jobs ===", flush=True)
     proc = None
     if not server_ready():
         log_path = Path("/content/comfyui.log")
         log_f = open(log_path, "ab")
+        comfy_cmd = [sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"]
+        if use_lowvram:
+            comfy_cmd.append("--lowvram")
         proc = subprocess.Popen(
-            [sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"],
+            comfy_cmd,
             cwd=str(COMFY),
             stdout=log_f,
             stderr=subprocess.STDOUT,
@@ -458,10 +504,25 @@ def main() -> None:
     print("ComfyUI ready at", HOST, flush=True)
 
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
+    input_dir = COMFY / "input"
+    input_dir.mkdir(parents=True, exist_ok=True)
     summary = []
-    for idx, job in enumerate(TASKS, 1):
+    for idx, job in enumerate(jobs, 1):
         t0 = time.monotonic()
-        print(f"\n[{idx}/{len(TASKS)}] Running {job['id']} ({job['title_cn']})...", flush=True)
+        input_image = str(job.get("input_image") or "").strip()
+        if input_image:
+            src_input = Path(input_image)
+            if not src_input.exists():
+                alt = input_dir / src_input.name
+                if not alt.exists():
+                    raise FileNotFoundError(f"input_image not found: {src_input}")
+                src_input = alt
+            dest_input = input_dir / src_input.name
+            if src_input.resolve() != dest_input.resolve():
+                shutil.copy2(src_input, dest_input)
+            print(f"\n[{idx}/{len(jobs)}] Running img2img {job['id']} (denoise={job.get('denoise', 0.45)}, src={src_input.name})...", flush=True)
+        else:
+            print(f"\n[{idx}/{len(jobs)}] Running {job['id']} ({job.get('title_cn', job['id'])})...", flush=True)
         graph = build_krea2_graph(job, DIT_NAME, CLIP_NAME, VAE_NAME)
         resp = api_post("/prompt", {"prompt": graph, "client_id": str(uuid.uuid4())})
         prompt_id = resp["prompt_id"]
@@ -506,21 +567,23 @@ def main() -> None:
         meta = dict(
             model="krea2",
             recipe_id=job["id"],
-            title_cn=job["title_cn"],
-            title_en=job["title_en"],
+            title_cn=job.get("title_cn", job["id"]),
+            title_en=job.get("title_en", job["id"]),
             backend="comfyui-headless-cli",
             repo=BASE_REPO,
             prompt=job["prompt"],
-            negative_mode=job["negative_mode"],
-            negative_prompt=job["negative_prompt"],
+            negative_mode=job.get("negative_mode", "zero_out"),
+            negative_prompt=job.get("negative_prompt", ""),
             seed=job["seed"],
             width=img.width,
             height=img.height,
             stage1_width=job["width"],
             stage1_height=job["height"],
             stage1=job["stage1"],
-            stage2=job["stage2"],
-            loras=job["loras"],
+            stage2=job.get("stage2"),
+            input_image=Path(input_image).name if input_image else "",
+            denoise=float(job.get("denoise", job["stage1"].get("denoise", 0.45 if input_image else 1.0))),
+            loras=job.get("loras", []),
             weights={
                 "diffusion_models": DIT_NAME,
                 "text_encoders": CLIP_NAME,
@@ -537,7 +600,7 @@ def main() -> None:
         print(f"  [OK] {job['id']} | {img.width}x{img.height} | {elapsed}s -> {out_dir}", flush=True)
         summary.append({"id": job["id"], "size": f"{img.width}x{img.height}", "seconds": elapsed, "dir": str(out_dir)})
 
-        if idx < len(TASKS):
+        if idx < len(jobs):
             try:
                 api_post("/free", {"unload_models": False, "free_memory": True})
                 print("  Called POST /free between jobs", flush=True)
