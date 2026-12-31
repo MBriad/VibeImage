@@ -197,9 +197,12 @@
           <span style="color: var(--ink-muted);">（本地打开 <span class="inline-pill">web/index.html</span> 时自动内嵌加载；若在远程聊天沙箱预览，则由 AI 调用 <span class="inline-pill">frustum_preview.py</span> 渲染后载入 001。）</span>
         </span>
         <div class="flex items-center gap-2">
-          <a href="../.agents/skills/prompt-craft/assets/frustum_3d_moss.html" target="_blank" class="ed-btn no-underline">新窗口全屏打开 3D</a>
+          <button id="btnOpen3dFull" class="ed-btn">新窗口全屏打开 3D</button>
           <button id="btn3dTo2d" class="ed-btn-primary">前往 001 叠 2D 框 →</button>
         </div>
+      </div>
+      <div id="sandbox3dHint" class="hidden px-3 py-2 text-xs border" style="background-color: var(--navy-soft); border-color: var(--navy); color: var(--navy);">
+        当前处于聊天沙箱预览：请直接点聊天里的 <strong>anilab_frustum_3d.html</strong> 卡片体验完整 3D；拉到本地后双击 <span class="inline-pill">web/index.html</span> 时此处会自动加载。
       </div>
 
       <div class="figure-frame p-0 overflow-hidden" style="height: 760px;">
@@ -500,10 +503,27 @@
               <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V4 角色特征（光环/发色/服饰）准确</label>
               <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V5 光影层次与媒介质感达标</label>
               <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" style="accent-color: var(--rust);" /> V6 文字拼写零乱码、无多余杂字</label>
-              <div class="pt-2 flex gap-2">
-                <button id="btnApproveG2" class="ed-btn-primary flex-1">通过 Gate 2 → 进 Krea 2</button>
-                <button id="btnApproveG3" class="ed-btn flex-1">通过 Gate 3 → 归档</button>
+            </div>
+
+            <!-- Krea 2 LoRA Recipe Selector (Gate 2 -> Stage 2) -->
+            <div class="callout-navy px-4 py-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong class="text-sm" style="color: var(--navy);">Krea 2 二采 LoRA 配方（审完 MOSS 后勾选）</strong>
+                <div class="flex items-center gap-1">
+                  <button id="btnPreset6Lora" class="ed-btn">6-LoRA</button>
+                  <button id="btnPreset5Lora" class="ed-btn">5-LoRA</button>
+                </div>
               </div>
+              <div id="krea2LoraList" class="space-y-1.5"></div>
+              <div class="flex items-center justify-between gap-2 pt-1 border-t font-mono-tech" style="border-color: var(--rule);">
+                <span style="color: var(--ink-muted);">重绘幅度 denoise: <strong id="krea2DenoiseVal" style="color: var(--ink);">0.38</strong></span>
+                <input id="krea2Denoise" type="range" min="25" max="55" value="38" class="w-28" style="accent-color: var(--navy);" />
+              </div>
+              <div class="pt-1 flex gap-2">
+                <button id="btnApproveG2" class="ed-btn-primary flex-1">通过 Gate 2 → 复制 Krea 2 配方</button>
+                <button id="btnApproveG3" class="ed-btn">通过 Gate 3</button>
+              </div>
+              <div id="g2CopyStatus" class="hidden font-medium" style="color: var(--pine);">✓ 已复制 Krea 2 二采 LoRA 配方！粘贴回聊天即可启动 Colab T4。</div>
             </div>
           </div>
         </div>
@@ -1173,16 +1193,76 @@
       loupeCtx.drawImage(src, sx, sy, sw, sh, 0, 0, loupeCanvas.width, loupeCanvas.height);
     });
 
-    document.getElementById("btnApproveG2").onclick = () => {
+    // 000 3D button behavior (local file:// vs chat sandbox)
+    document.getElementById("btnOpen3dFull").onclick = () => {
+      if (window.location.protocol === "file:") {
+        window.open("../.agents/skills/prompt-craft/assets/frustum_3d_moss.html", "_blank");
+      } else {
+        document.getElementById("sandbox3dHint").classList.remove("hidden");
+      }
+    };
+
+    // Gate 2 -> Krea 2 LoRA Recipe Selector
+    const KREA2_LORAS = [
+      { slot: "01", name: "si_(wooupp)", file: "01_krea2_si_wooupp_2500.safetensors", strength: 0.60, enabled: true, desc: "清透线稿与精致脸型" },
+      { slot: "02", name: "z3zz4-k2-4", file: "02_krea2_z3zz4_k2_4_st5000.safetensors", strength: 0.55, enabled: true, desc: "先锋平面感与动态剪影" },
+      { slot: "03", name: "KREA_MIDJ_1", file: "03_krea2_KREA_MIDJ_1.safetensors", strength: 0.50, enabled: true, desc: "商业大画面完成度与空间感" },
+      { slot: "04", name: "wlop 4000 (w10p)", file: "04_krea2_wlop_st4000.safetensors", strength: 0.40, enabled: true, desc: "厚涂光感与发丝泛光" },
+      { slot: "05", name: "Light Slider", file: "05_krea2_light_slider_loraholic.safetensors", strength: 0.40, enabled: true, desc: "方向打光与高光分离" },
+      { slot: "06", name: "Krea2Rella 8000", file: "06_krea2_Rella_st8000.safetensors", strength: 0.40, enabled: true, desc: "细腻色彩叠层与薄透质感" }
+    ];
+
+    function renderKrea2Loras() {
+      const box = document.getElementById("krea2LoraList");
+      box.innerHTML = "";
+      KREA2_LORAS.forEach((l) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 text-xs";
+        row.innerHTML = `
+          <label class="flex items-center gap-1.5 cursor-pointer truncate" title="${l.file}">
+            <input type="checkbox" ${l.enabled ? "checked" : ""} style="accent-color: var(--navy);" />
+            <span class="font-mono-tech font-semibold">${l.slot}</span>
+            <span class="truncate">${l.name}</span>
+            <span class="hidden sm:inline" style="color:var(--ink-muted)">· ${l.desc}</span>
+          </label>
+          <span class="flex items-center gap-1 shrink-0 font-mono-tech">
+            <input type="range" min="0" max="100" value="${Math.round(l.strength * 100)}" class="w-14" style="accent-color: var(--rust);" />
+            <span class="w-7 text-right">${l.strength.toFixed(2)}</span>
+          </span>`;
+        const chk = row.querySelector('input[type="checkbox"]');
+        const rng = row.querySelector('input[type="range"]');
+        const val = row.querySelector('span.w-7');
+        chk.onchange = () => { l.enabled = chk.checked; };
+        rng.oninput = () => { l.strength = Number(rng.value) / 100; val.textContent = l.strength.toFixed(2); };
+        box.appendChild(row);
+      });
+    }
+    document.getElementById("btnPreset6Lora").onclick = () => { KREA2_LORAS.forEach(l => l.enabled = true); renderKrea2Loras(); };
+    document.getElementById("btnPreset5Lora").onclick = () => { KREA2_LORAS.forEach(l => l.enabled = (l.slot !== "05")); renderKrea2Loras(); };
+    document.getElementById("krea2Denoise").oninput = (e) => {
+      document.getElementById("krea2DenoiseVal").textContent = (Number(e.target.value) / 100).toFixed(2);
+    };
+
+    document.getElementById("btnApproveG2").onclick = async () => {
       const g2 = document.getElementById("gate2Badge"), g3 = document.getElementById("gate3Badge");
-      g2.textContent = "已通过 ✓"; g2.className = "editorial-badge-pine ml-1";
-      g3.textContent = "可进 Krea 2"; g3.className = "editorial-badge ml-1";
+      g2.textContent = "Gate2 通过 ✓"; g2.className = "editorial-badge-pine";
+      g3.textContent = "可进 Krea 2"; g3.className = "editorial-badge";
+      const recipe = {
+        stage: "krea2_img2img_t4",
+        denoise: Number(document.getElementById("krea2Denoise").value) / 100,
+        loras: KREA2_LORAS.filter(l => l.enabled).map(l => ({ file: l.file, strength: Number(l.strength.toFixed(2)) }))
+      };
+      try { await navigator.clipboard.writeText(JSON.stringify(recipe, null, 2)); } catch (_) {}
+      const st = document.getElementById("g2CopyStatus");
+      st.classList.remove("hidden");
+      setTimeout(() => st.classList.add("hidden"), 4000);
     };
     document.getElementById("btnApproveG3").onclick = () => {
       const g3 = document.getElementById("gate3Badge");
-      g3.textContent = "已归档 ✓"; g3.className = "editorial-badge-pine ml-1";
+      g3.textContent = "Gate3 归档 ✓"; g3.className = "editorial-badge-pine";
     };
 
+    renderKrea2Loras();
     syncUI();
   </script>
 </body>
