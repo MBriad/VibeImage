@@ -34,35 +34,40 @@ Use `.agents/skills/prompt-craft/` to produce and check the prompt:
 - For **Krea 2**: translate/structure long-form blocks via `translate.py` or `data/lora/krea2/krea2_prompt_recipes.json`.
 - For **Anima**: pair with `data/anima_artists.json` via `src/anima_core.py`.
 
-Before touching any GPU, present a short summary containing:
-- **Engine & GPU priority**:
-  - `Krea 2` -> `--gpus "A100,L4"` (native BF16 required; never fall back to T4).
-  - `MOSS` -> `--gpus "L4,A100,T4"` (L4/A100 fastest; T4 14.6 GiB verified with auto `w4a8_gptq` + `--lowvram`, ~6 min / 0.31 CU for 1152×1536 + 5-LoRA).
-  - `Anima` -> `--gpus "T4,L4"` (runs comfortably on T4 standard RAM).
+Before touching any GPU or inference API, present a short summary containing:
+- **Engine & Compute priority**:
+  - **Stage 1 (MOSS-Base / SFT / Qwen-2.1-Turbo)** -> **ModelScope `API-Inference`** first (`0 CU`, ~20s).
+  - **Stage 2 (Krea 2 / MOSS / Anima private LoRA)** -> **Colab `--gpus "T4"` ONLY** (never A100/L4).
 - **Selected LoRAs & weights** chosen from the repo manifests:
   - Krea 2: `data/lora/krea2/krea2_loras_manifest.json` (include trigger word `w10p` when using `04_krea2_wlop_st4000.safetensors`).
   - MOSS: `data/lora/moss/moss_loras_manifest.json` (include `@softglow_anime` / `@painterly cine` when using slots 03 / 04).
   - Anima: `data/anima_artists.json` (compiled via `src/anima_core.py`).
 - **Canvas size, steps, CFG, sampler/scheduler, negative strategy, and seed**.
-- **Compiled prompt** (brief preview or key blocks).
+- **Compiled prompt** (full preview in HTML Gate 1 before calling MOSS).
 
-Wait for the user to approve or tweak before allocating compute.
+Wait for the user to approve or tweak before calling MOSS or allocating compute.
 
-### Step 3: Execute headlessly (Default: ModelScope Draft → Colab T4 Private LoRA `img2img`)
-1. **Stage 1 — Fast Draft & Edit on ModelScope `API-Inference` (~12–35s, 0 Colab CU)**:
-   - Use `scripts/run_modelscope_api.py` (reads `MODELSCOPE_API_TOKEN` from env only; supports `openmoss/MOSS-Image-SFT`, `krea/Krea-2-Turbo`, `Qwen/Qwen-Image-2.1-Turbo` T2I/Edit via `--image-url`, and up to 6 **public** ModelScope LoRAs).
-   - Iterate cheaply until composition, pose, and typography pass `V1–V6` (remember: ModelScope API rejects `PRIVATE` LoRA repos and has a 4000-char prompt limit; always pass `--size` on edits to preserve aspect ratio).
-2. **Stage 2 — Private / Civitai LoRA Style-Wash on Colab T4 (`img2img`, `denoise 0.4–0.5`, ~5m / ~0.20 CU)**:
+### Step 3: Execute headlessly (3-Stage Pipeline with 2 Mandatory Human Stop Gates)
+1. **Gate 1 — MOSS Spatial BBox + Prompt Confirmation (MANDATORY STOP)**:
+   - After passing `frustum_preview.py`, `lint.py --mode spatial`, and `deliver_prompt.py --mode spatial`, present the interactive layout & prompt confirmation preview (`web/moss_studio.html` / standalone HTML artifact) showing:
+     - **Tab 1 (Layout BBox)**: all `text` / `character` / `object` boxes, `18%–30%` overlap, and face safe zone.
+     - **Tab 2 (Prompt Confirmation)**: full `summary.caption`, `summary.meta`, every box's `text` & `caption`, exact compiled MOSS prompt, live `4000`-char meter, and `prompt-craft v11.0` lint check.
+   - **STOP and wait for the user to approve both the layout AND the prompt** — NEVER feed an unconfirmed prompt directly to MOSS.
+2. **Gate 2 — Stage 1 Fast Draft on ModelScope `MOSS-Image-Base` (MANDATORY STOP, ~20s, 0 Colab CU)**:
+   - Only after Gate 1 approval, run `scripts/run_modelscope_api.py --model openmoss/MOSS-Image-Base` (reads `MODELSCOPE_API_TOKEN` from env only; 4000-char prompt limit) to generate 1–2 seed candidates.
+   - **STOP and present the drafts to the user.** Never allocate a Colab GPU until the user selects a draft and approves Stage 2.
+3. **Gate 3 — Stage 2 Private LoRA Second-Pass on Colab T4 (`Krea 2` or `MOSS` `img2img`, ~2.8m / ~0.20 CU)**:
    - **Always use `--gpus "T4"` only** (never A100/L4) and always stop the runtime on exit.
    - Verify LoRA weights with 8-byte `.safetensors` header + JSON checks before allocating a GPU. For `colab upload` on files >50 MB, split into 20 MB chunks with retries and concatenate on the VM.
    - Allocate T4 GPU:
+     - Krea 2 (preferred second-pass): `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-krea2 --retries 5 --interval 30`
      - MOSS: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-moss --retries 5 --interval 30`
-     - Qwen-Image-2.1-Turbo: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-qwen --retries 5 --interval 30`
      - Anima: `bash scripts/colab_gpu_grabber.sh --gpus "T4" -s anilab-anima --retries 5 --interval 30`
-   - Run the matching script with `--timeout 600` (or `900` for T4 MOSS/Qwen; never attach `trap EXIT` teardown to the render command itself so a 10m command timeout never kills the VM before download):
-     - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py` (supports `input_image` + `denoise` for `img2img` style-wash)
-     - `colab exec -s <session> --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
-     - `colab exec -s <session> --timeout 900 --env ANILAB_JOB_FILE=/content/qwen_edit_job.json -f scripts/run_qwen_edit.py` (Qwen-Image-2.1-Turbo second-pass surgical edit, T4 ~3 min / 0.07 CU, native ComfyUI `TextEncodeQwenImage21`, up to 10 reference images `<image1>`..`<image10>`)
+   - Run the matching script with `--timeout 900` (never attach `trap EXIT` teardown to the render command itself):
+     - `colab exec -s anilab-krea2 --timeout 900 --env ANILAB_JOB_FILE=/content/krea2_job.json -f scripts/run_krea2_6lora.py` (`img2img` `denoise 0.35–0.45`; 5-LoRA without `05_light_slider` for softer watercolor dawn, or full 6-LoRA for crisp directional bloom)
+     - `colab exec -s anilab-moss --timeout 900 --env ANILAB_JOB_FILE=/content/moss_job.json -f scripts/run_moss.py` (`img2img` `denoise 0.4–0.5` for private MOSS LoRAs)
+     - `colab exec -s anilab-anima --timeout 600 --env ANILAB_PROFILE=base -f scripts/run_anima.py`
+   - **Optional Surgical Polish (0 CU, ~15s)**: If 200% `V1–V6` audit catches a local hand or text defect, fix it via ModelScope `Qwen/Qwen-Image-2.1-Turbo` (`--image-url` or base64 data URI, always pass explicit `--size` matching the source canvas).
 4. Download outputs (`01-seed-<seed>.png`, `01-seed-<seed>.json`, `workflow_api.json`, `preview.jpg`, `summary.json`).
 5. **Mandatory teardown**:
    ```bash
